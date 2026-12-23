@@ -1,0 +1,1962 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06111f">
+<title>JARVIS v47 — Focused Workspace & Streak Shield</title>
+<style>
+:root{
+  --bg:#06111f;
+  --panel:#0d2033;
+  --panel2:#0a1929;
+  --line:#24445c;
+  --cyan:#67e8ff;
+  --blue:#4c8dff;
+  --text:#eaf7ff;
+  --muted:#91aabd;
+  --green:#67e6b6;
+  --red:#ff7188;
+  --gold:#ffc66e;
+  --purple:#a78bfa;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:radial-gradient(ellipse at 50% -15%,#17415c 0,#0a1a2b 42%,#040a12 100%);
+  color:var(--text);
+  font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;
+  min-height:100vh;
+}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;color:inherit}
+.app{max-width:1180px;margin:auto;padding:18px 18px 104px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:11px;cursor:pointer}
+.logo{height:43px;width:43px;border:1px solid #67e8ff88;border-radius:14px;display:grid;place-items:center;color:var(--cyan);font-weight:900;font-size:22px;box-shadow:0 0 25px #34d5ff2a}
+.brand b{letter-spacing:.18em}
+.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.2em}
+.top-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.live{font-size:11px;color:var(--green);display:flex;align-items:center;gap:7px}
+.live:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+
+.panel{background:linear-gradient(145deg,#102941ef,#081827f2);border:1px solid var(--line);border-radius:19px;box-shadow:0 16px 45px #0004}
+.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+.btn{border:1px solid #31536b;background:#102c44;border-radius:11px;padding:9px 13px;font-weight:650;transition:border-color .15s,transform .15s,background .15s}
+.btn:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.btn.active-pill{border-color:var(--cyan);background:#67e8ff22;color:var(--cyan)}
+.primary{background:linear-gradient(100deg,#087f9e,#315fd1);border:0}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.card{padding:18px}
+.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span6{grid-column:span 6}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}
+.card h2{font-size:15px;margin:0 0 6px}
+.sub{color:var(--muted);font-size:12px;margin:0 0 12px}
+.metric{font-size:26px;font-weight:800}
+.tag{font-size:10px;color:var(--green);border:1px solid #67e6b644;background:#67e6b611;border-radius:30px;padding:3px 9px;display:inline-block}
+.pill{font-size:10px;border-radius:20px;padding:2px 8px;border:1px solid #355a73;background:#091e30;color:var(--muted)}
+.pill.high{border-color:#ff718866;background:#ff718818;color:var(--red)}
+.pill.med{border-color:#ffc66e66;background:#ffc66e18;color:var(--gold)}
+.pill.low{border-color:#67e6b666;background:#67e6b618;color:var(--green)}
+.pill.cat{border-color:#67e8ff55;background:#67e8ff14;color:var(--cyan)}
+
+.field{background:#061625;border:1px solid #29485f;border-radius:10px;padding:10px 12px;color:var(--text);width:100%;outline:none}
+.field:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #67e8ff14}
+textarea.field{resize:vertical}
+
+.task{display:flex;align-items:center;gap:9px;background:#071a2a;border:1px solid #1d3a50;border-radius:11px;padding:10px 11px;margin-top:8px}
+.task-main{flex:1;min-width:0}
+.task-title{display:block;font-weight:600;overflow-wrap:anywhere}
+.task-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:11px;color:var(--muted)}
+.task.done .task-title{text-decoration:line-through;color:#7793a6}
+.task input[type="checkbox"]{accent-color:var(--cyan);width:17px;height:17px}
+.x{background:none;border:0;color:#8ba7ba;font-size:18px;padding:0 4px}
+.x:hover{color:var(--red)}
+
+.timer{font-size:48px;font-weight:800;text-align:center;letter-spacing:.06em;margin:10px;color:var(--cyan);text-shadow:0 0 20px #67e8ff28}
+.section{display:none}
+.section.active{display:block}
+.secthead{margin:5px 0 15px}
+.secthead h1{margin:0;font-size:27px}
+.secthead p{margin:4px 0;color:var(--muted)}
+
+/* Minimal Focused Bottom Taskbar — ONLY 5 items */
+.nav{
+  position:fixed;
+  z-index:999;
+  bottom:12px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  gap:6px;
+  padding:8px 10px;
+  background:#061522f5;
+  border:1px solid #39627e;
+  border-radius:18px;
+  max-width:calc(100vw - 16px);
+  box-shadow:0 12px 40px #000b;
+  backdrop-filter:blur(15px);
+}
+.nav button{
+  flex:0 0 auto;
+  white-space:nowrap;
+  border:0;
+  background:transparent;
+  color:#91aabd;
+  border-radius:12px;
+  padding:10px 14px;
+  font-size:12px;
+  font-weight:650;
+  transition:all .15s;
+}
+.nav button:hover{color:var(--text);background:#ffffff0d}
+.nav button.active{background:#67e8ff22;color:var(--cyan);box-shadow:inset 0 0 0 1px #67e8ff55}
+
+.note{font-size:11px;color:var(--muted);margin-top:10px}
+.line{height:1px;background:#ffffff12;margin:14px 0}
+.status{font-size:11px;color:var(--muted);margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.result{white-space:pre-wrap;color:var(--muted);margin-top:10px;font-size:13px}
+.preview{max-width:100%;max-height:260px;border-radius:12px;border:1px solid var(--line);display:block;margin-top:10px}
+.progress{height:9px;background:#061625;border-radius:20px;overflow:hidden}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue));width:0;transition:width .25s}
+.missionbox{background:#061625;border:1px solid #31536b;border-radius:13px;padding:14px;margin-top:12px}
+.focus-log{max-height:190px;overflow:auto;white-space:pre-wrap;color:var(--muted);font-size:12px}
+
+/* Streak Calendar Dots */
+.streak-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px}
+.streak-day{background:#071a2a;border:1px solid #1e3d54;border-radius:12px;padding:10px 6px;text-align:center;font-size:11px;color:var(--muted)}
+.streak-day.lit{border-color:var(--gold);background:#ffc66e1a;color:var(--gold);font-weight:700}
+.streak-day .flame{font-size:18px;display:block;margin-bottom:3px}
+.streak-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#ffc66e1a;border:1px solid #ffc66e66;color:var(--gold);font-size:12px;font-weight:700}
+
+/* Calendar Grid */
+.cal-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:11px;color:var(--cyan);font-weight:700;margin-bottom:6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-day{min-height:72px;background:#071a2a;border:1px solid #1e3d54;border-radius:11px;padding:7px;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
+.cal-day:hover{border-color:var(--cyan)}
+.cal-day.muted-day{opacity:.42}
+.cal-day.today-day{border-color:var(--gold);box-shadow:inset 0 0 0 1px #ffc66e66}
+.cal-day.selected-day{border-color:var(--cyan);background:#10324d}
+.cal-day-num{font-size:12px;font-weight:700}
+.cal-dots{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.cal-dot{width:7px;height:7px;border-radius:50%;background:var(--cyan)}
+.cal-dot.ev{background:var(--green)}
+.cal-dot.tk{background:var(--gold)}
+
+/* Chat */
+.chatbox{height:min(42vh,360px);min-height:220px;overflow:auto;background:#061421;border:1px solid #1c3b53;border-radius:13px;padding:13px;display:flex;flex-direction:column;gap:10px}
+.bubble{max-width:88%;padding:10px 13px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#174e70;border:1px solid #3c91b7}
+.assistant{align-self:flex-start;background:#11283c;border:1px solid #25465f}
+.bubble small{display:block;color:#9ab6c8;font-size:9px;margin-bottom:3px}
+.composer{display:flex;gap:8px;margin-top:10px}
+.composer input{flex:1;min-width:0}
+
+/* Extras Single Page Grid */
+.extras-jump{position:sticky;top:8px;z-index:5;margin-bottom:14px;background:#0b2032f2;backdrop-filter:blur(12px)}
+.extras-panel{scroll-margin-top:78px;margin-bottom:16px}
+.flashcard-face{min-height:170px;display:grid;place-items:center;text-align:center;padding:22px;border:1px solid #3b7794;border-radius:16px;background:radial-gradient(circle at 50% 0%,#174b68,#081b2d 72%);font-size:clamp(17px,3vw,22px);font-weight:700;cursor:pointer;margin:10px 0}
+.study-resource{display:flex;flex-direction:column;gap:6px;background:#071a2a;border:1px solid #23465f;border-radius:12px;padding:12px}
+.study-resource a{color:var(--cyan);text-decoration:none;font-weight:700;font-size:13px}
+
+.foot{text-align:center;color:#58758b;font-size:10px;margin:22px 0;letter-spacing:.1em}
+
+@media(max-width:760px){
+  .app{padding:13px 12px 98px}
+  .span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 6}
+  .span7,.span8{grid-column:span 12}
+  .two,.three{grid-template-columns:1fr}
+  .nav{gap:3px;padding:6px}
+  .nav button{padding:9px 10px;font-size:11px}
+  .cal-day{min-height:56px;padding:5px}
+}
+@media(max-width:460px){
+  .span3,.span4,.span5,.span6{grid-column:span 12}
+}
+
+/* Regain-style Ultra Focus Setup Modal */
+.uf-backdrop{position:fixed;inset:0;z-index:2500;background:#020810cc;backdrop-filter:blur(10px);display:none;align-items:flex-end;justify-content:center;padding:12px}
+.uf-backdrop.open{display:flex}
+.uf-sheet{width:min(540px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#12171f,#0b0f16);border:1px solid #2d3b4d;border-radius:24px;padding:18px 18px 22px;box-shadow:0 24px 60px #000d}
+.uf-handle{width:42px;height:4px;border-radius:99px;background:#3a485a;margin:0 auto 12px}
+.uf-title{font-size:19px;font-weight:800;margin:0 0 4px}
+.uf-sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+.uf-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#181e27;border:1px solid #293444;border-radius:16px;padding:13px 14px;margin-bottom:9px}
+.uf-row b{display:block;font-size:14px}
+.uf-row small{display:block;font-size:11px;color:var(--muted)}
+.uf-badge{display:inline-block;margin-top:4px;font-size:10px;padding:2px 8px;border-radius:999px;background:#ff718824;color:#ff9eb0;border:1px solid #ff718855}
+.uf-switch{position:relative;width:48px;height:28px;flex:0 0 auto}
+.uf-switch input{opacity:0;width:0;height:0}
+.uf-slider{position:absolute;inset:0;background:#313d4d;border-radius:999px;transition:.2s}
+.uf-slider:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.uf-switch input:checked+.uf-slider{background:linear-gradient(90deg,#087f9e,#315fd1)}
+.uf-switch input:checked+.uf-slider:before{transform:translateX(20px)}
+.uf-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.uf-chip{border:1px solid #355066;background:#0c1c2b;color:var(--text);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600}
+.uf-chip.blocked{border-color:#ff7188;background:#ff718824;color:#ffa8b8}
+.uf-cta{width:100%;margin-top:14px;padding:14px;border-radius:999px;background:#ffffff;color:#080c12;border:0;font-weight:800;font-size:15px}
+
+
+/* HUD Command Center Start Interface */
+.start-screen{
+  position:fixed;inset:0;z-index:3000;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(34,211,238,0.16), rgba(4,16,30,0.96) 58%, #020812 100%);
+  display:flex;align-items:center;justify-content:center;padding:16px;
+  overflow:auto;
+  transition:opacity .32s ease, visibility .32s ease;
+}
+.start-screen::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(103,232,255,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(103,232,255,0.05) 1px, transparent 1px);
+  background-size:36px 36px;
+  mask-image:radial-gradient(circle at 50% 50%, #000 45%, transparent 95%);
+}
+.start-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.hud-shell{
+  position:relative;width:min(1080px,100%);
+  background:linear-gradient(160deg,rgba(10,28,46,0.94),rgba(4,13,24,0.97));
+  border:1px solid rgba(103,232,255,0.34);
+  border-radius:20px;
+  padding:16px 18px 18px;
+  box-shadow:0 0 0 1px rgba(49,95,209,0.22),0 28px 90px rgba(0,0,0,0.85),inset 0 0 40px rgba(34,211,238,0.06);
+}
+.hud-topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding-bottom:12px;border-bottom:1px solid rgba(103,232,255,0.18);
+}
+.hud-brand{display:flex;align-items:center;gap:10px}
+.hud-hex{
+  width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+  border:1px solid var(--cyan);color:var(--cyan);font-weight:900;font-size:18px;
+  background:rgba(103,232,255,0.09);box-shadow:0 0 18px rgba(103,232,255,0.25);
+}
+.hud-brand b{display:block;letter-spacing:.2em;font-size:14px}
+.hud-brand small{display:block;letter-spacing:.18em;font-size:9px;color:var(--cyan)}
+.hud-status-pill{
+  font-size:11px;padding:5px 11px;border-radius:999px;
+  border:1px solid rgba(103,230,182,0.45);background:rgba(103,230,182,0.1);color:var(--green);
+}
+.hud-timebox{text-align:center}
+.hud-timebox .clock{font-size:20px;font-weight:800;color:var(--cyan);letter-spacing:.08em}
+.hud-timebox .date{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+
+.hud-grid{
+  display:grid;grid-template-columns:230px 1fr 250px;gap:12px;margin-top:14px;align-items:stretch;
+}
+.hud-panel{
+  background:linear-gradient(180deg,rgba(11,31,52,0.82),rgba(6,18,32,0.92));
+  border:1px solid rgba(103,232,255,0.22);border-radius:14px;padding:12px;
+}
+.hud-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px;font-weight:700}
+.hud-stat-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:7px 8px;margin-bottom:6px;border-radius:9px;
+  background:rgba(4,15,28,0.72);border:1px solid rgba(103,232,255,0.12);font-size:12px;
+}
+.hud-stat-row span{color:var(--muted)}
+.hud-stat-row b{color:var(--text)}
+
+.hud-core{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:290px;position:relative;text-align:center;
+  background:radial-gradient(circle at 50% 50%,rgba(34,211,238,0.14),rgba(6,19,35,0.4) 68%,transparent 100%);
+}
+.hud-ring{
+  width:196px;height:196px;border-radius:50%;
+  border:1px dashed rgba(103,232,255,0.55);
+  display:grid;place-items:center;position:relative;
+  box-shadow:0 0 42px rgba(34,211,238,0.18),inset 0 0 28px rgba(34,211,238,0.12);
+  animation:hudSpin 26s linear infinite;
+}
+.hud-ring::before{
+  content:"";position:absolute;inset:12px;border-radius:50%;
+  border:1px solid rgba(76,141,255,0.45);
+}
+.hud-core-inner{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px}
+.hud-core-inner b{font-size:24px;letter-spacing:.22em;color:var(--cyan)}
+.hud-core-inner small{font-size:10px;letter-spacing:.18em;color:var(--muted)}
+.hud-core-inner .streak{margin-top:6px;font-size:11px;color:var(--gold);font-weight:700}
+@keyframes hudSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+.hud-wave{
+  display:flex;align-items:flex-end;justify-content:center;gap:3px;height:28px;margin-top:14px;
+}
+.hud-wave i{
+  display:block;width:4px;border-radius:99px;background:linear-gradient(180deg,var(--cyan),var(--blue));
+  animation:hudWave 1.2s ease-in-out infinite;
+}
+.hud-wave i:nth-child(odd){height:12px;animation-delay:.15s}
+.hud-wave i:nth-child(even){height:24px;animation-delay:.35s}
+.hud-wave i:nth-child(3n){height:18px;animation-delay:.5s}
+@keyframes hudWave{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1.15)}}
+
+.hud-feed-item{
+  padding:8px 9px;border-radius:9px;margin-bottom:7px;font-size:11px;
+  background:rgba(4,15,28,0.75);border-left:2px solid var(--cyan);
+}
+.hud-feed-item b{display:block;color:var(--text);font-size:11px}
+.hud-feed-item small{color:var(--muted)}
+
+.hud-bottom{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px;
+}
+.hud-cmd{
+  padding:10px 10px;border-radius:11px;
+  border:1px solid rgba(103,232,255,0.28);
+  background:rgba(9,27,46,0.88);
+  font-size:12px;font-weight:700;text-align:center;
+  transition:all .15s;
+}
+.hud-cmd:hover{border-color:var(--cyan);background:rgba(103,232,255,0.16);transform:translateY(-1px)}
+.hud-cmd.launch{
+  background:linear-gradient(95deg,#0891b2,#2563eb);border:0;color:#fff;
+  box-shadow:0 8px 24px rgba(8,145,178,0.35);
+}
+
+@media(max-width:900px){
+  .hud-grid{grid-template-columns:1fr}
+  .hud-core{min-height:230px}
+  .hud-bottom{grid-template-columns:repeat(2,1fr)}
+  .hud-cmd.launch{grid-column:span 2}
+}
+
+/* Minimal Focused Bottom Taskbar — ONLY 5 items */
+.nav{
+  position:fixed;
+  z-index:999;
+  bottom:12px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  gap:6px;
+  padding:8px 10px;
+  background:#061522f5;
+  border:1px solid #39627e;
+  border-radius:18px;
+  max-width:calc(100vw - 16px);
+  box-shadow:0 12px 40px #000b;
+  backdrop-filter:blur(15px);
+}
+.nav button{
+  flex:0 0 auto;
+  white-space:nowrap;
+  border:0;
+  background:transparent;
+  color:#91aabd;
+  border-radius:12px;
+  padding:10px 14px;
+  font-size:12px;
+  font-weight:650;
+  transition:all .15s;
+}
+.nav button:hover{color:var(--text);background:#ffffff0d}
+.nav button.active{background:#67e8ff22;color:var(--cyan);box-shadow:inset 0 0 0 1px #67e8ff55}
+
+.note{font-size:11px;color:var(--muted);margin-top:10px}
+.line{height:1px;background:#ffffff12;margin:14px 0}
+.status{font-size:11px;color:var(--muted);margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.result{white-space:pre-wrap;color:var(--muted);margin-top:10px;font-size:13px}
+.preview{max-width:100%;max-height:260px;border-radius:12px;border:1px solid var(--line);display:block;margin-top:10px}
+.progress{height:9px;background:#061625;border-radius:20px;overflow:hidden}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue));width:0;transition:width .25s}
+.missionbox{background:#061625;border:1px solid #31536b;border-radius:13px;padding:14px;margin-top:12px}
+.focus-log{max-height:190px;overflow:auto;white-space:pre-wrap;color:var(--muted);font-size:12px}
+
+/* Streak Calendar Dots */
+.streak-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px}
+.streak-day{background:#071a2a;border:1px solid #1e3d54;border-radius:12px;padding:10px 6px;text-align:center;font-size:11px;color:var(--muted)}
+.streak-day.lit{border-color:var(--gold);background:#ffc66e1a;color:var(--gold);font-weight:700}
+.streak-day .flame{font-size:18px;display:block;margin-bottom:3px}
+.streak-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#ffc66e1a;border:1px solid #ffc66e66;color:var(--gold);font-size:12px;font-weight:700}
+
+/* Calendar Grid */
+.cal-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:11px;color:var(--cyan);font-weight:700;margin-bottom:6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-day{min-height:72px;background:#071a2a;border:1px solid #1e3d54;border-radius:11px;padding:7px;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
+.cal-day:hover{border-color:var(--cyan)}
+.cal-day.muted-day{opacity:.42}
+.cal-day.today-day{border-color:var(--gold);box-shadow:inset 0 0 0 1px #ffc66e66}
+.cal-day.selected-day{border-color:var(--cyan);background:#10324d}
+.cal-day-num{font-size:12px;font-weight:700}
+.cal-dots{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.cal-dot{width:7px;height:7px;border-radius:50%;background:var(--cyan)}
+.cal-dot.ev{background:var(--green)}
+.cal-dot.tk{background:var(--gold)}
+
+/* Chat */
+.chatbox{height:min(42vh,360px);min-height:220px;overflow:auto;background:#061421;border:1px solid #1c3b53;border-radius:13px;padding:13px;display:flex;flex-direction:column;gap:10px}
+.bubble{max-width:88%;padding:10px 13px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#174e70;border:1px solid #3c91b7}
+.assistant{align-self:flex-start;background:#11283c;border:1px solid #25465f}
+.bubble small{display:block;color:#9ab6c8;font-size:9px;margin-bottom:3px}
+.composer{display:flex;gap:8px;margin-top:10px}
+.composer input{flex:1;min-width:0}
+
+/* Extras Single Page Grid */
+.extras-jump{position:sticky;top:8px;z-index:5;margin-bottom:14px;background:#0b2032f2;backdrop-filter:blur(12px)}
+.extras-panel{scroll-margin-top:78px;margin-bottom:16px}
+.flashcard-face{min-height:170px;display:grid;place-items:center;text-align:center;padding:22px;border:1px solid #3b7794;border-radius:16px;background:radial-gradient(circle at 50% 0%,#174b68,#081b2d 72%);font-size:clamp(17px,3vw,22px);font-weight:700;cursor:pointer;margin:10px 0}
+.study-resource{display:flex;flex-direction:column;gap:6px;background:#071a2a;border:1px solid #23465f;border-radius:12px;padding:12px}
+.study-resource a{color:var(--cyan);text-decoration:none;font-weight:700;font-size:13px}
+
+.foot{text-align:center;color:#58758b;font-size:10px;margin:22px 0;letter-spacing:.1em}
+
+@media(max-width:760px){
+  .app{padding:13px 12px 98px}
+  .span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 6}
+  .span7,.span8{grid-column:span 12}
+  .two,.three{grid-template-columns:1fr}
+  .nav{gap:3px;padding:6px}
+  .nav button{padding:9px 10px;font-size:11px}
+  .cal-day{min-height:56px;padding:5px}
+}
+@media(max-width:460px){
+  .span3,.span4,.span5,.span6{grid-column:span 12}
+}
+
+/* Regain-style Ultra Focus Setup Modal */
+.uf-backdrop{position:fixed;inset:0;z-index:2500;background:#020810cc;backdrop-filter:blur(10px);display:none;align-items:flex-end;justify-content:center;padding:12px}
+.uf-backdrop.open{display:flex}
+.uf-sheet{width:min(540px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#12171f,#0b0f16);border:1px solid #2d3b4d;border-radius:24px;padding:18px 18px 22px;box-shadow:0 24px 60px #000d}
+.uf-handle{width:42px;height:4px;border-radius:99px;background:#3a485a;margin:0 auto 12px}
+.uf-title{font-size:19px;font-weight:800;margin:0 0 4px}
+.uf-sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+.uf-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#181e27;border:1px solid #293444;border-radius:16px;padding:13px 14px;margin-bottom:9px}
+.uf-row b{display:block;font-size:14px}
+.uf-row small{display:block;font-size:11px;color:var(--muted)}
+.uf-badge{display:inline-block;margin-top:4px;font-size:10px;padding:2px 8px;border-radius:999px;background:#ff718824;color:#ff9eb0;border:1px solid #ff718855}
+.uf-switch{position:relative;width:48px;height:28px;flex:0 0 auto}
+.uf-switch input{opacity:0;width:0;height:0}
+.uf-slider{position:absolute;inset:0;background:#313d4d;border-radius:999px;transition:.2s}
+.uf-slider:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.uf-switch input:checked+.uf-slider{background:linear-gradient(90deg,#087f9e,#315fd1)}
+.uf-switch input:checked+.uf-slider:before{transform:translateX(20px)}
+.uf-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.uf-chip{border:1px solid #355066;background:#0c1c2b;color:var(--text);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600}
+.uf-chip.blocked{border-color:#ff7188;background:#ff718824;color:#ffa8b8}
+.uf-cta{width:100%;margin-top:14px;padding:14px;border-radius:999px;background:#ffffff;color:#080c12;border:0;font-weight:800;font-size:15px}
+
+
+/* Clean Start Interface / Launch Screen */
+.start-screen{
+  position:fixed;inset:0;z-index:3000;
+  background:radial-gradient(circle at 50% 25%, #164866 0%, #091c2f 42%, #030911 100%);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+  transition:opacity .35s ease, visibility .35s ease;
+}
+.start-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.start-card{
+  width:min(440px,100%);text-align:center;
+  padding:34px 26px 30px;border-radius:28px;
+  background:linear-gradient(155deg,#102c46e8,#071626f5);
+  border:1px solid #3c7794;
+  box-shadow:0 28px 80px #000c, inset 0 1px 0 #67e8ff33;
+  backdrop-filter:blur(18px);
+}
+.start-orb{
+  width:86px;height:86px;margin:0 auto 18px;border-radius:26px;
+  display:grid;place-items:center;font-size:40px;font-weight:900;color:var(--cyan);
+  background:radial-gradient(circle at 30% 25%, #1b6588, #081d30 75%);
+  border:1px solid #67e8ff88;
+  box-shadow:0 0 38px #34d5ff38, inset 0 0 18px #67e8ff22;
+}
+.start-title{margin:0;font-size:28px;letter-spacing:.2em;font-weight:800}
+.start-sub{margin:6px 0 18px;font-size:12px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.start-clock{font-size:40px;font-weight:800;letter-spacing:.05em;color:var(--text);line-height:1.1}
+.start-date{font-size:12px;color:var(--cyan);margin-top:4px}
+.start-streak{
+  display:inline-flex;align-items:center;gap:6px;margin:16px 0 22px;
+  padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;
+  color:var(--gold);background:#ffc66e1a;border:1px solid #ffc66e55;
+}
+.start-cta{
+  width:100%;padding:15px 20px;border-radius:999px;border:0;
+  background:linear-gradient(95deg,#0891b2,#2563eb);
+  color:#fff;font-size:16px;font-weight:800;letter-spacing:.04em;
+  box-shadow:0 12px 28px #0891b244;
+  transition:transform .15s, box-shadow .15s;
+}
+.start-cta:hover{transform:translateY(-2px);box-shadow:0 16px 34px #0891b266}
+.start-quick{
+  display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap;
+}
+.start-quick button{
+  border:1px solid #2e536d;background:#0a1f33;color:var(--muted);
+  border-radius:999px;padding:7px 13px;font-size:12px;font-weight:600;
+}
+.start-quick button:hover{border-color:var(--cyan);color:var(--text)}
+
+</style>
+</head>
+<body>
+
+<div class="start-screen" id="startScreen" role="dialog" aria-modal="true" aria-label="JARVIS Command Center">
+  <div class="hud-shell">
+    <div class="hud-topbar">
+      <div class="hud-brand">
+        <div class="hud-hex">J</div>
+        <div><b>J.A.R.V.I.S.</b><small>COMMAND CENTER · v47</small></div>
+      </div>
+      <div class="hud-timebox">
+        <div class="clock" id="startClock">--:--</div>
+        <div class="date" id="startDate">Loading</div>
+      </div>
+      <div class="row">
+        <span class="hud-status-pill">● SYSTEM OPTIMAL</span>
+        <button type="button" class="btn" onclick="startVoiceFromHud()">🎙 Talk to JARVIS</button>
+      </div>
+    </div>
+
+    <div class="hud-grid">
+      <div class="hud-panel">
+        <div class="hud-label">Core Overview</div>
+        <div class="hud-stat-row"><span>Shield Mode</span><b id="hudShieldMode">STRICT</b></div>
+        <div class="hud-stat-row"><span>Open Tasks</span><b id="hudOpenTasks">0</b></div>
+        <div class="hud-stat-row"><span>Focus Logged</span><b id="hudFocusMins">0m</b></div>
+        <div class="hud-stat-row"><span>Blocked Apps</span><b id="hudBlockedCount">0</b></div>
+        <div class="hud-label" style="margin-top:12px">Voice Telemetry</div>
+        <div class="hud-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="status" style="text-align:center">Ready for voice commands</div>
+      </div>
+
+      <div class="hud-panel hud-core">
+        <div class="hud-ring"></div>
+        <div class="hud-core-inner">
+          <b>JARVIS</b>
+          <small>STUDY &amp; FOCUS CORE</small>
+          <span class="streak" id="startStreakPill">🔥 0 Day Streak</span>
+        </div>
+      </div>
+
+      <div class="hud-panel">
+        <div class="hud-label">Live Intelligence Feed</div>
+        <div class="hud-feed-item"><b>Deep-Work Shield</b><small>AI filters study vs Shorts &amp; games</small></div>
+        <div class="hud-feed-item"><b>Next Step Guard</b><small>Alarm &amp; Timer open Ultra Focus</small></div>
+        <div class="hud-feed-item"><b>Taskbar Order</b><small>Timer · Alarm · To-do · Cal · Focus</small></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <button type="button" class="hud-cmd" onclick="enterApp('focus')">🛡 Focus</button>
+      <button type="button" class="hud-cmd" onclick="enterApp('todo')">☑ To-do</button>
+      <button type="button" class="hud-cmd" onclick="enterApp('alarm')">◷ Alarm</button>
+      <button type="button" class="hud-cmd" onclick="enterApp('extras')">🤖 AI Tools</button>
+      <button type="button" class="hud-cmd launch" onclick="enterApp('timer')">⚡ Engage Timer →</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <header class="top">
+    <div class="brand" onclick="go('focus')" title="Go to Focus & Shield">
+      <div class="logo">J</div>
+      <div><b>J.A.R.V.I.S.</b><small>FOCUSED STUDY &amp; PRODUCTIVITY</small></div>
+    </div>
+    <div class="top-right">
+      <button type="button" class="btn primary" id="voiceCmdHeaderBtn" onclick="startVoiceCommand()" title="Speak a command">🎙 Voice</button>
+      <button type="button" class="btn" id="extrasHeaderBtn" onclick="go('extras')">☰ AI &amp; Tools</button>
+      <button type="button" class="btn" id="settingsHeaderBtn" onclick="go('settings')">⚙ Settings</button>
+      <div class="live" id="liveStatus">ONLINE</div>
+    </div>
+  </header>
+
+  <!-- 1. FOCUS & SHIELD (with STREAK SYSTEM) -->
+  <section id="focus" class="section active">
+    <div class="secthead">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h1>Focus &amp; Shield</h1>
+          <p>Stay distraction-free, build your daily streak, and protect your study sessions.</p>
+        </div>
+        <span class="streak-badge" id="streakBadge">🔥 0 Day Streak</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Streak Overview Card -->
+      <div class="panel card span12">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <h2>Daily Focus Streak</h2>
+            <p class="sub" id="streakSummary">Complete at least 1 focus session today to light up your streak.</p>
+          </div>
+          <div class="row">
+            <span class="pill cat" id="bestStreakPill">Best: 0 days</span>
+            <span class="pill low" id="todaySessionsPill">Today: 0 sessions</span>
+          </div>
+        </div>
+        <div class="streak-strip" id="streakStrip"></div>
+        <div class="row" style="margin-top:12px;justify-content:space-between">
+          <div class="status" id="streakGoalStatus">Daily Goal: 0 / 120 min</div>
+          <div class="row">
+            <button type="button" class="btn" onclick="checkInStreak()">✓ Manual Check-in</button>
+            <button type="button" class="btn" onclick="toggleStrict()" id="strictButton">🛡 Shield: ON</button>
+          </div>
+        </div>
+        <div class="progress" style="margin-top:8px"><i id="streakGoalBar"></i></div>
+      </div>
+
+      <!-- Shield Metrics & Distraction Parking -->
+      <div class="panel card span12">
+        <h2>Shield Guard</h2>
+        <p class="sub">Local focus protection while this page is open.</p>
+        <div class="row">
+          <button type="button" class="btn primary" id="strictModeChoice" onclick="setFocusGuardMode('strict')">Strict</button>
+          <button type="button" class="btn" id="studyModeChoice" onclick="setFocusGuardMode('study')">Study</button>
+          <button type="button" class="btn" id="offModeChoice" onclick="setFocusGuardMode('off')">Off</button>
+        </div>
+        <div class="two" style="margin-top:12px">
+          <div class="missionbox" style="margin:0"><div class="eyebrow">Tab Switches</div><div class="metric" id="distractionCount">0</div></div>
+          <div class="missionbox" style="margin:0"><div class="eyebrow">Focus Score</div><div class="metric" id="focusScore">100%</div></div>
+        </div>
+        <div class="line"></div>
+        <h2>Distraction Parking Lot</h2>
+        <div class="row">
+          <input class="field" id="distractionInput" placeholder="I will check this later…" onkeydown="if(event.key==='Enter')parkDistraction()">
+          <button type="button" class="btn primary" onclick="parkDistraction()">Park</button>
+        </div>
+        <div id="distractionList" class="focus-log" style="margin-top:8px">Nothing parked yet.</div>
+        <button type="button" class="btn" style="margin-top:8px" onclick="clearDistractions()">Clear parked</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. TIMER -->
+  <section id="timer" class="section">
+    <div class="secthead"><h1>Timer</h1><p>Custom intervals, auto-break mode, checkpoints &amp; session history.</p></div>
+    <div class="grid">
+      <div class="panel card span7" style="text-align:center;padding:24px">
+        <div class="row" style="justify-content:space-between">
+          <span class="tag" id="proTimerPhase">FOCUS SESSION</span>
+          <span class="status" id="proTimerCycle">Cycle #1</span>
+        </div>
+        <div class="timer" id="timerDisplay">25:00</div>
+        <div class="progress" style="margin:10px 0 14px"><i id="proTimerBar"></i></div>
+        <div class="row" style="justify-content:center">
+          <button type="button" class="btn primary" id="timerButton" onclick="toggleTimer()">Start</button>
+          <button type="button" class="btn" onclick="resetTimer()">Reset</button>
+          <button type="button" class="btn" onclick="logTimerLap()">+ Checkpoint</button>
+        </div>
+        <div class="row" style="justify-content:center;margin-top:10px">
+          <button type="button" class="btn" onclick="setTimer(15)">15m</button>
+          <button type="button" class="btn" onclick="setTimer(25)">25m</button>
+          <button type="button" class="btn" onclick="setTimer(45)">45m</button>
+          <button type="button" class="btn" onclick="setTimer(5)">5m Break</button>
+          <button type="button" class="btn" onclick="setTimer(10)">10m Break</button>
+        </div>
+        <div class="line"></div>
+        <div class="two" style="text-align:left">
+          <div><label class="status">Focus (min)</label><input class="field" id="customFocusMin" type="number" min="1" max="240" value="25"></div>
+          <div><label class="status">Break (min)</label><input class="field" id="customBreakMin" type="number" min="1" max="120" value="5"></div>
+        </div>
+        <div class="row" style="margin-top:9px;justify-content:space-between">
+          <button type="button" class="btn" onclick="applyCustomTimer()">Apply custom</button>
+          <label class="status"><input type="checkbox" id="autoBreakToggle" checked> Auto-switch Focus ↔ Break</label>
+        </div>
+        <input class="field" id="timerTopicInput" placeholder="Current topic or goal…" style="margin-top:10px">
+      </div>
+
+      <div class="panel card span5">
+        <h2>Checkpoints</h2>
+        <div id="timerLapsList" class="focus-log">No checkpoints yet.</div>
+        <button type="button" class="btn" style="margin-top:8px" onclick="clearTimerLaps()">Clear checkpoints</button>
+        <div class="line"></div>
+        <h2>Recent Completions</h2>
+        <div id="timerHistoryList" class="focus-log">No completed sessions yet.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ALARM -->
+  <section id="alarm" class="section">
+    <div class="secthead"><h1>Alarm &amp; Reminders</h1><p>Quick presets, tone selector, snooze &amp; wake-up missions.</p></div>
+    <div class="panel card">
+      <h2>Create Alarm / Reminder</h2>
+      <div class="three">
+        <input class="field" type="time" id="alarmTime">
+        <input class="field" id="alarmLabel" placeholder="Reminder name (e.g. Morning Study)">
+        <select class="field" id="alarmToneType">
+          <option value="beep">Tone: Classic Beep</option>
+          <option value="chime">Tone: Soft Chime</option>
+          <option value="urgent">Tone: Urgent Pulse</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn primary" onclick="addAlarm()">Set reminder</button>
+        <button type="button" class="btn" onclick="quickAlarmInMinutes(5)">+5m</button>
+        <button type="button" class="btn" onclick="quickAlarmInMinutes(15)">+15m</button>
+        <button type="button" class="btn" onclick="quickAlarmInMinutes(30)">+30m</button>
+        <button type="button" class="btn" onclick="snoozeActiveAlarm(5)">Snooze 5m</button>
+        <label class="status"><input type="checkbox" id="alarmVibration" checked> Vibration</label>
+        <button type="button" class="btn" onclick="testAlarmSound()">Test sound</button>
+        <button type="button" class="btn" onclick="stopAlarmSound();if(navigator.vibrate)navigator.vibrate(0)">Stop</button>
+      </div>
+      <div class="line"></div>
+      <h2>Wake-up Mission</h2>
+      <select class="field" id="alarmMission" style="max-width:340px">
+        <option value="math">Math challenge</option>
+        <option value="typing">Type wake-up phrase</option>
+        <option value="memory">Memory sequence</option>
+      </select>
+      <div id="missionArea" class="result">Mission will appear when an alarm rings.</div>
+      <div class="line"></div>
+      <h2>Scheduled Alarms</h2>
+      <div id="alarms" class="result"></div>
+      <p class="note">Keep this page open and device awake for in-page browser alarms.</p>
+    </div>
+  </section>
+
+  <!-- 4. TO-DO LIST -->
+  <section id="todo" class="section">
+    <div class="secthead"><h1>To-do List</h1><p>Priorities, categories, due dates, filters &amp; Calendar sync.</p></div>
+    <div class="grid" style="margin-bottom:14px">
+      <div class="panel card span3"><div class="eyebrow">Open</div><div class="metric" id="todoStatOpen">0</div></div>
+      <div class="panel card span3"><div class="eyebrow">Completed</div><div class="metric" id="todoStatDone">0</div></div>
+      <div class="panel card span3"><div class="eyebrow">High Priority</div><div class="metric" id="todoStatHigh">0</div></div>
+      <div class="panel card span3"><div class="eyebrow">Progress</div><div class="metric" id="todoStatPct">0%</div></div>
+    </div>
+    <div class="panel card">
+      <div class="two">
+        <input class="field" id="todoInput" placeholder="Task title…" onkeydown="if(event.key==='Enter')addTodoTask()">
+        <input class="field" id="todoCategory" placeholder="Subject / Category" list="todoCatSuggestions">
+        <datalist id="todoCatSuggestions">
+          <option value="Maths"><option value="Science"><option value="Social Science"><option value="English"><option value="Hindi"><option value="Personal">
+        </datalist>
+      </div>
+      <div class="three" style="margin-top:9px">
+        <select class="field" id="todoPriority">
+          <option value="High">Priority: High</option>
+          <option value="Medium" selected>Priority: Medium</option>
+          <option value="Low">Priority: Low</option>
+        </select>
+        <input class="field" type="date" id="todoDueDate">
+        <button type="button" class="btn primary" onclick="addTodoTask()">+ Add task</button>
+      </div>
+      <div class="line"></div>
+      <div class="row" style="justify-content:space-between">
+        <div class="row">
+          <button type="button" class="btn active-pill" id="todoFilterAll" onclick="setTodoFilter('all')">All</button>
+          <button type="button" class="btn" id="todoFilterOpen" onclick="setTodoFilter('open')">Open</button>
+          <button type="button" class="btn" id="todoFilterDone" onclick="setTodoFilter('done')">Done</button>
+          <button type="button" class="btn" id="todoFilterHigh" onclick="setTodoFilter('high')">High</button>
+        </div>
+        <div class="row">
+          <input class="field" id="todoSearch" placeholder="Search…" style="max-width:180px" oninput="renderTodoTasks()">
+          <button type="button" class="btn" onclick="readTodoList()">Read list</button>
+          <button type="button" class="btn" onclick="clearCompletedTasks()">Clear done</button>
+        </div>
+      </div>
+      <div class="progress" style="margin-top:12px"><i id="todoProgressBar"></i></div>
+      <div class="status" id="todoCount">0 OPEN</div>
+      <div id="todoTasks"></div>
+    </div>
+  </section>
+
+  <!-- 5. CALENDAR -->
+  <section id="calendar" class="section">
+    <div class="secthead"><h1>Calendar</h1><p>Monthly grid, event markers, due tasks &amp; daily schedule.</p></div>
+    <div class="grid">
+      <div class="panel card span7">
+        <div class="cal-header">
+          <div>
+            <h2 id="calMonthTitle" style="margin:0;font-size:18px">Calendar</h2>
+            <span class="status" id="calSelectedLabel">Selected date</span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" onclick="changeCalendarMonth(-1)">← Prev</button>
+            <button type="button" class="btn" onclick="jumpCalendarToday()">Today</button>
+            <button type="button" class="btn" onclick="changeCalendarMonth(1)">Next →</button>
+          </div>
+        </div>
+        <div class="cal-weekdays"><div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div></div>
+        <div class="cal-grid" id="calMonthGrid"></div>
+      </div>
+      <div class="panel card span5">
+        <h2>Add Event</h2>
+        <div class="two">
+          <input class="field" type="date" id="calDate">
+          <input class="field" type="time" id="calTime" value="18:00">
+        </div>
+        <input class="field" id="calTitle" placeholder="Event title…" style="margin-top:9px">
+        <select class="field" id="calCategory" style="margin-top:9px">
+          <option value="Study">Study Session</option>
+          <option value="Exam / Test">Exam / Test</option>
+          <option value="Personal">Personal</option>
+          <option value="Reminder">Reminder</option>
+        </select>
+        <button type="button" class="btn primary" style="margin-top:9px" onclick="addCalendarEvent()">+ Add event</button>
+        <div class="line"></div>
+        <h2 id="calDayDetailsTitle">Items on selected date</h2>
+        <div id="calSelectedDayItems" class="result"></div>
+      </div>
+      <div class="panel card span12">
+        <h2>All Scheduled Events</h2>
+        <div id="calendarList" class="result"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SINGLE EXTRAS PAGE (AI Chat, AI Lens, Insights, Notes, Class 10, Settings, Privacy) -->
+  <section id="extras" class="section">
+    <div class="secthead">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h1>AI &amp; Extra Tools</h1>
+          <p>AI Chat, Voice, AI Lens, Insights, Notes aur Class 10 resources sab ek single page par.</p>
+        </div>
+        <button type="button" class="btn" onclick="go('focus')">← Back to Focus</button>
+      </div>
+    </div>
+
+    <div class="extras-jump panel card">
+      <div class="row">
+        <button type="button" class="btn primary" onclick="jumpExtra('ext-chat')">Chat &amp; Voice</button>
+        <button type="button" class="btn" onclick="jumpExtra('ext-lens')">AI Lens</button>
+        <button type="button" class="btn" onclick="jumpExtra('ext-insights')">Insights</button>
+        <button type="button" class="btn" onclick="jumpExtra('ext-study')">Notes &amp; Class 10</button>
+      </div>
+    </div>
+
+    <!-- AI Chat & Voice -->
+    <div id="ext-chat" class="panel card extras-panel">
+      <div class="row" style="justify-content:space-between">
+        <div><h2>AI Chat &amp; Voice</h2><p class="sub" id="chatMode">Local assistant mode</p></div>
+        <span class="tag">AI CHAT</span>
+      </div>
+      <div class="chatbox" id="chatBox">
+        <div class="bubble assistant"><small>JARVIS</small>Hello! Connect your Gemini API key in Settings below for AI answers, or use local commands like "add task revise algebra", "open timer", "open alarm".</div>
+      </div>
+      <div class="composer">
+        <input class="field" id="chatInput" placeholder="Message JARVIS…" onkeydown="if(event.key==='Enter'){event.preventDefault();sendChat()}">
+        <button type="button" class="btn primary" onclick="sendChat()">Send</button>
+      </div>
+      <div class="row" style="margin-top:9px">
+        <button type="button" class="btn primary" onclick="startVoiceCommand()">🎙 Speak Command</button>
+        <button type="button" class="btn" onclick="readLast()">🔊 Read Last Reply</button>
+        <button type="button" class="btn" onclick="clearChat()">Clear chat</button>
+        <label class="status"><input type="checkbox" id="voiceReplyToggle" checked> Auto Voice Reply</label>
+      </div>
+      <div class="status" id="voiceText">Voice ready. Try: "open timer", "start timer", "reset timer", "open alarm", "add task revise algebra", "check in streak".</div>
+    </div>
+
+    <!-- AI Lens -->
+    <div id="ext-lens" class="panel card extras-panel">
+      <h2>AI Lens (Camera &amp; Gallery)</h2>
+      <p class="sub">Image select karein ya camera se capture karein.</p>
+      <div class="row">
+        <button type="button" class="btn primary" onclick="startVisionCamera()">Start camera</button>
+        <button type="button" class="btn" onclick="captureVisionFrame()">Capture</button>
+        <button type="button" class="btn" onclick="stopVisionCamera()">Stop camera</button>
+      </div>
+      <video id="visionVideo" autoplay playsinline muted class="preview" hidden></video>
+      <canvas id="visionCanvas" hidden></canvas>
+      <input class="field" type="file" id="visionFile" accept="image/*" style="margin-top:10px" onchange="previewVision()">
+      <img id="visionPreview" class="preview" alt="Preview" hidden>
+      <textarea class="field" id="visionPrompt" rows="2" placeholder="Ask about this image…" style="margin-top:10px"></textarea>
+      <div class="row" style="margin-top:9px">
+        <button type="button" class="btn primary" onclick="analyzeVision()">Analyze with AI</button>
+        <button type="button" class="btn" onclick="clearVisionImage()">Clear</button>
+        <span class="status" id="cameraStatus">Camera off</span>
+      </div>
+      <div id="visionResult" class="result"></div>
+    </div>
+
+    <!-- Insights -->
+    <div id="ext-insights" class="panel card extras-panel">
+      <h2>Performance Insights</h2>
+      <p class="sub">Aapki locally tracked focus aur task progress.</p>
+      <div class="grid">
+        <div class="missionbox span3" style="margin:0"><div class="eyebrow">Focus Total</div><div class="metric" id="insightFocus">0m</div></div>
+        <div class="missionbox span3" style="margin:0"><div class="eyebrow">Sessions</div><div class="metric" id="insightSessions">0</div></div>
+        <div class="missionbox span3" style="margin:0"><div class="eyebrow">Tasks Done</div><div class="metric" id="insightTasks">0</div></div>
+        <div class="missionbox span3" style="margin:0"><div class="eyebrow">Tasks Open</div><div class="metric" id="insightOpen">0</div></div>
+      </div>
+      <div class="progress" style="margin-top:12px"><i id="insightBar"></i></div>
+      <div class="status" id="insightGoalText"></div>
+      <div id="focusHistory" class="focus-log" style="margin-top:10px">No focus sessions yet.</div>
+    </div>
+
+    <!-- Notes & Class 10 -->
+    <div id="ext-study" class="panel card extras-panel">
+      <h2>Study Notes &amp; Class 10 Resources</h2>
+      <textarea id="notes" class="field" rows="6" placeholder="Write formulas, chapter summaries, notes…"></textarea>
+      <div class="row" style="margin-top:9px">
+        <button type="button" class="btn primary" onclick="saveNotes()">Save notes</button>
+        <span class="status" id="notesStatus"></span>
+      </div>
+      <div class="line"></div>
+      <div class="grid">
+        <div class="study-resource span6"><b>NCERT Textbooks</b><a href="https://ncert.nic.in/textbook.php" target="_blank" rel="noopener">Open NCERT PDFs ↗</a></div>
+        <div class="study-resource span6"><b>CBSE Sample Papers</b><a href="https://cbseacademic.nic.in/sqp_classx_2026-27.html" target="_blank" rel="noopener">Open CBSE SQP ↗</a></div>
+      </div>
+      <div class="line"></div>
+      <h2>Quick Flashcard</h2>
+      <div class="flashcard-face" id="flashFace" onclick="flipFlashcard()"><span id="flashText">Loading…</span></div>
+      <div class="row" style="justify-content:center">
+        <button type="button" class="btn" onclick="prevFlashcard()">← Prev</button>
+        <button type="button" class="btn primary" onclick="flipFlashcard()">Flip</button>
+        <button type="button" class="btn" onclick="nextFlashcard()">Next →</button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- SEPARATE SETTINGS PAGE -->
+  <section id="settings" class="section">
+    <div class="secthead">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h1>Settings &amp; Backup</h1>
+          <p>AI API connection, daily focus goal, local backup/restore aur data management.</p>
+        </div>
+        <button type="button" class="btn" onclick="go('focus')">← Back to Focus</button>
+      </div>
+    </div>
+    <!-- Settings & Backup -->
+    <div class="panel card">
+      <h2>AI Connection, Goal &amp; Backup</h2>
+      <div class="two">
+        <div>
+          <label class="status">AI Provider</label>
+          <select class="field" id="apiProvider" onchange="applyProviderPreset()">
+            <option value="gemini" selected>Google Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="groq">Groq</option>
+          </select>
+        </div>
+        <div>
+          <label class="status">Model Name</label>
+          <input class="field" id="apiModel" value="gemini-2.5-flash">
+        </div>
+      </div>
+      <label class="status">API Endpoint</label>
+      <input class="field" id="apiEndpoint" value="https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent">
+      <label class="status">API Key</label>
+      <input class="field" id="apiKey" type="password" placeholder="Paste API key">
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn primary" onclick="connectAI()">Test &amp; Connect</button>
+        <button type="button" class="btn" onclick="disconnectAI()">Disconnect</button>
+        <span id="apiStatus" class="status">Not connected</span>
+      </div>
+      <div class="line"></div>
+      <div class="row">
+        <label class="status">Daily Focus Goal (min):</label>
+        <input class="field" id="focusGoal" type="number" min="15" max="720" value="120" style="max-width:110px">
+        <button type="button" class="btn" onclick="saveFocusGoal()">Save goal</button>
+      </div>
+      <div class="line"></div>
+      <div class="row">
+        <button type="button" class="btn primary" onclick="exportBackup()">Export Backup</button>
+        <label class="btn">Restore Backup<input type="file" accept="application/json" onchange="importBackup(event)" hidden></label>
+        <button type="button" class="btn" onclick="clearAllLocalData()">Clear all data</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">JARVIS v47 · FOCUSED TASKBAR (TIMER · ALARM · TO-DO · CALENDAR · FOCUS)</div>
+</div>
+
+<!-- FOCUSED BOTTOM TASKBAR: ONLY 5 ESSENTIAL ITEMS -->
+<nav class="nav" id="bottomTaskbar" aria-label="Main navigation">
+  <button type="button" class="active" data-page="timer" onclick="go('timer')">⏱ Timer</button>
+  <button type="button" data-page="alarm" onclick="go('alarm')">◷ Alarm</button>
+  <button type="button" data-page="todo" onclick="go('todo')">☑ To-do</button>
+  <button type="button" data-page="calendar" onclick="go('calendar')">▦ Calendar</button>
+  <button type="button" data-page="focus" onclick="go('focus')">🛡 Focus</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+
+function go(page){
+  const valid=['focus','timer','alarm','todo','calendar','extras','settings'];
+  const target=valid.includes(page)?page:'focus';
+  if(target!=='extras'&&typeof visionStream!=='undefined'&&visionStream)stopVisionCamera();
+
+  document.querySelectorAll('.section').forEach(sec=>{
+    const on=sec.id===target;
+    sec.classList.toggle('active',on);
+    sec.style.display=on?'block':'none';
+  });
+  document.querySelectorAll('#bottomTaskbar button').forEach(btn=>{
+    btn.classList.toggle('active',btn.dataset.page===target);
+  });
+  if($('extrasHeaderBtn'))$('extrasHeaderBtn').classList.toggle('active-pill',target==='extras');
+  if($('settingsHeaderBtn'))$('settingsHeaderBtn').classList.toggle('active-pill',target==='settings');
+
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(target==='calendar'){renderCalendarGrid();renderCalendar();}
+  if(target==='todo'){renderTodoTasks();}
+  if(target==='focus'){renderStreakUI();renderFocusStats();}
+  if(target==='extras'){refreshInsights();}
+}
+
+function jumpExtra(id){
+  const el=document.getElementById(id);
+  if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function tick(){
+  const d=new Date();
+  $('liveStatus').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+tick();setInterval(tick,15000);
+
+function toISODate(d){
+  const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function fmt(s){
+  const sec=Math.max(0,Math.floor(s));
+  return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+}
+
+// ---------- FOCUS & STREAK SYSTEM ----------
+let focusData=JSON.parse(localStorage.getItem('jx_focus')||'{"total":0,"sessions":[],"goal":120}');
+let streakData=JSON.parse(localStorage.getItem('jx_streak')||'{"activeDays":[],"best":0}');
+let focusSeconds=1500,focusClock=null,focusRunning=false,focusModeName='pomodoro';
+let focusGuardMode=localStorage.getItem('jx_focus_guard_mode')||'strict';
+let parkedDistractions=JSON.parse(localStorage.getItem('jx_distractions')||'[]');
+let hiddenDuringFocus=0;
+
+function persistFocus(){
+  localStorage.setItem('jx_focus',JSON.stringify(focusData));
+  localStorage.setItem('jx_streak',JSON.stringify(streakData));
+  renderStreakUI();
+  renderFocusStats();
+  refreshInsights();
+}
+
+function markStreakToday(){
+  const today=toISODate(new Date());
+  if(!Array.isArray(streakData.activeDays))streakData.activeDays=[];
+  if(!streakData.activeDays.includes(today)){
+    streakData.activeDays.push(today);
+    streakData.activeDays.sort();
+  }
+  const cur=computeCurrentStreak();
+  if(cur>(streakData.best||0))streakData.best=cur;
+  persistFocus();
+}
+
+function checkInStreak(){
+  markStreakToday();
+  speak('Streak checked in. Keep going!');
+}
+
+function computeCurrentStreak(){
+  const set=new Set(streakData.activeDays||[]);
+  let count=0;
+  let d=new Date();
+  if(!set.has(toISODate(d))){
+    d.setDate(d.getDate()-1);
+  }
+  while(set.has(toISODate(d))){
+    count++;
+    d.setDate(d.getDate()-1);
+  }
+  return count;
+}
+
+function renderStreakUI(){
+  const cur=computeCurrentStreak();
+  const best=Math.max(streakData.best||0,cur);
+  const todayISO=toISODate(new Date());
+  const set=new Set(streakData.activeDays||[]);
+  const todayDone=set.has(todayISO);
+
+  const todayMins=(focusData.sessions||[]).filter(x=>x.date&&x.date.slice(0,10)===todayISO).reduce((a,x)=>a+(x.minutes||0),0);
+  const todayCount=(focusData.sessions||[]).filter(x=>x.date&&x.date.slice(0,10)===todayISO).length;
+  const goal=focusData.goal||120;
+
+  if($('streakBadge'))$('streakBadge').textContent=`🔥 ${cur} Day Streak`;
+  if($('bestStreakPill'))$('bestStreakPill').textContent=`Best: ${best} days`;
+  if($('todaySessionsPill'))$('todaySessionsPill').textContent=`Today: ${todayCount} sessions`;
+  if($('streakSummary')){
+    $('streakSummary').textContent=todayDone
+      ?`Aaj ka streak safe hai! Keep up the momentum (${cur} day${cur===1?'':'s'} running).`
+      :'Aaj kam se kam 1 focus session complete karein ya check-in dabayein.';
+  }
+  if($('streakGoalStatus'))$('streakGoalStatus').textContent=`Daily Goal: ${todayMins} / ${goal} min`;
+  if($('streakGoalBar'))$('streakGoalBar').style.width=Math.min(100,(todayMins/goal)*100)+'%';
+
+  const strip=$('streakStrip');
+  if(strip){
+    strip.innerHTML='';
+    for(let i=6;i>=0;i--){
+      const d=new Date();d.setDate(d.getDate()-i);
+      const iso=toISODate(d);
+      const lit=set.has(iso);
+      const el=document.createElement('div');
+      el.className='streak-day'+(lit?' lit':'');
+      el.innerHTML=`<span class="flame">${lit?'🔥':'○'}</span>${d.toLocaleDateString([],{weekday:'short'})}`;
+      strip.append(el);
+    }
+  }
+}
+
+function setStudyTechnique(focusMin,brkMin,name){
+  if(focusClock)clearInterval(focusClock);
+  focusClock=null;focusRunning=false;focusModeName='pomodoro';
+  focusSeconds=focusMin*60;
+  $('focusButton').textContent='Start focus';
+  $('focusState').textContent='READY';
+  $('techniqueStatus').textContent=`Technique: ${name} · ${focusMin} min focus / ${brkMin} min break`;
+  drawFocus();
+}
+
+function drawFocus(){if($('focusDisplay'))$('focusDisplay').textContent=fmt(focusSeconds);}
+
+function toggleFocus(){
+  if(focusRunning){
+    if(focusGuardMode==='strict'&&!confirm('Shield Strict Mode active hai. Pause karein?'))return;
+    clearInterval(focusClock);focusClock=null;focusRunning=false;
+    $('focusButton').textContent='Resume';$('focusState').textContent='PAUSED';
+    return;
+  }
+  focusRunning=true;
+  $('focusButton').textContent='Pause';
+  $('focusState').textContent=focusGuardMode==='strict'?'SHIELD ACTIVE':'FOCUSING';
+  focusClock=setInterval(()=>{
+    focusSeconds--;
+    drawFocus();
+    if(focusSeconds<=0)finishFocus();
+  },1000);
+}
+
+function finishFocus(){
+  clearInterval(focusClock);focusClock=null;focusRunning=false;
+  const mins=Math.max(1,Math.round((parseInt(($('techniqueStatus')?.textContent.match(/(\d+)\s*min focus/)||[])[1],10)||25)));
+  focusData.total=(focusData.total||0)+mins;
+  focusData.sessions.unshift({
+    date:new Date().toISOString(),
+    minutes:mins,
+    mode:'shield',
+    subject:$('focusSubject')?.value.trim()||''
+  });
+  focusData.sessions=focusData.sessions.slice(0,60);
+  hiddenDuringFocus=0;renderDistractionMonitor();
+  markStreakToday();
+  $('focusButton').textContent='Start focus';
+  $('focusState').textContent='COMPLETE';
+  playAlarmTone('chime');
+  speak('Focus session complete. Streak updated.');
+  focusSeconds=0;drawFocus();
+}
+
+function resetFocus(){
+  if(focusClock)clearInterval(focusClock);
+  focusClock=null;focusRunning=false;
+  focusSeconds=25*60;
+  $('focusButton').textContent='Start focus';
+  $('focusState').textContent='READY';
+  drawFocus();
+}
+
+function startBreak(){
+  if(focusClock)clearInterval(focusClock);
+  focusClock=null;focusRunning=false;
+  focusSeconds=5*60;
+  $('focusState').textContent='BREAK READY';
+  $('focusButton').textContent='Start break';
+  drawFocus();
+}
+
+function setFocusGuardMode(mode){
+  focusGuardMode=['strict','study','off'].includes(mode)?mode:'strict';
+  localStorage.setItem('jx_focus_guard_mode',focusGuardMode);
+  if($('strictModeChoice'))$('strictModeChoice').classList.toggle('primary',focusGuardMode==='strict');
+  if($('studyModeChoice'))$('studyModeChoice').classList.toggle('primary',focusGuardMode==='study');
+  if($('offModeChoice'))$('offModeChoice').classList.toggle('primary',focusGuardMode==='off');
+  if($('strictButton'))$('strictButton').textContent=focusGuardMode==='off'?'🛡 Shield: OFF':'🛡 Shield: '+focusGuardMode.toUpperCase();
+}
+function toggleStrict(){setFocusGuardMode(focusGuardMode==='off'?'strict':'off');}
+
+function parkDistraction(){
+  const v=$('distractionInput').value.trim();if(!v)return;
+  parkedDistractions.unshift({text:v,at:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
+  localStorage.setItem('jx_distractions',JSON.stringify(parkedDistractions));
+  $('distractionInput').value='';renderDistractions();
+}
+function renderDistractions(){
+  const el=$('distractionList');if(!el)return;
+  el.innerHTML='';
+  if(!parkedDistractions.length){el.textContent='Nothing parked yet.';return;}
+  parkedDistractions.forEach((item,i)=>{
+    const row=document.createElement('div');row.className='task';
+    const s=document.createElement('span');s.className='task-main';s.textContent=`${item.text} (${item.at||''})`;
+    const b=document.createElement('button');b.className='x';b.textContent='×';
+    b.onclick=()=>{parkedDistractions.splice(i,1);localStorage.setItem('jx_distractions',JSON.stringify(parkedDistractions));renderDistractions();};
+    row.append(s,b);el.append(row);
+  });
+}
+function clearDistractions(){parkedDistractions=[];localStorage.removeItem('jx_distractions');renderDistractions();}
+function renderDistractionMonitor(){
+  if($('distractionCount'))$('distractionCount').textContent=hiddenDuringFocus;
+  if($('focusScore'))$('focusScore').textContent=Math.max(0,100-hiddenDuringFocus*10)+'%';
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&focusRunning){hiddenDuringFocus++;renderDistractionMonitor();}});
+
+function renderFocusStats(){
+  if($('focusHistory')){
+    $('focusHistory').textContent=(focusData.sessions||[]).length
+      ?focusData.sessions.slice(0,10).map(x=>`${new Date(x.date).toLocaleString()} · ${x.minutes}m${x.subject?' · '+x.subject:''}`).join('\n')
+      :'No focus sessions yet.';
+  }
+}
+function saveFocusGoal(){
+  focusData.goal=Math.max(15,Math.min(720,Number($('focusGoal')?.value)||120));
+  persistFocus();
+}
+
+// ---------- PRO TIMER ----------
+let timerTotalSeconds=1500,remaining=1500,clock=null,timerPhase='focus',timerCycles=1;
+let timerLaps=JSON.parse(localStorage.getItem('jx_timer_laps')||'[]');
+let timerHistory=JSON.parse(localStorage.getItem('jx_timer_hist')||'[]');
+
+function drawTimer(){
+  if($('timerDisplay'))$('timerDisplay').textContent=fmt(remaining);
+  if($('proTimerPhase'))$('proTimerPhase').textContent=timerPhase==='break'?'BREAK SESSION':'FOCUS SESSION';
+  if($('proTimerCycle'))$('proTimerCycle').textContent='Cycle #'+timerCycles;
+  if($('proTimerBar')){
+    const pct=timerTotalSeconds>0?Math.max(0,Math.min(100,((timerTotalSeconds-remaining)/timerTotalSeconds)*100)):0;
+    $('proTimerBar').style.width=pct+'%';
+  }
+}
+function renderTimerLists(){
+  if($('timerLapsList')){
+    $('timerLapsList').textContent=timerLaps.length
+      ?timerLaps.map((x,i)=>`#${timerLaps.length-i} · ${x.time} · ${x.elapsed} · ${x.topic||'Checkpoint'}`).join('\n')
+      :'No checkpoints yet.';
+  }
+  if($('timerHistoryList')){
+    $('timerHistoryList').textContent=timerHistory.length
+      ?timerHistory.map(x=>`${x.at} · ${x.phase.toUpperCase()} (${x.mins}m)${x.topic?' — '+x.topic:''}`).join('\n')
+      :'No completed sessions yet.';
+  }
+}
+function logTimerLap(){
+  const elapsed=fmt(Math.max(0,timerTotalSeconds-remaining));
+  const at=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const topic=($('timerTopicInput')?.value||'').trim()||'Checkpoint';
+  timerLaps.unshift({time:at,elapsed,topic});timerLaps=timerLaps.slice(0,25);
+  localStorage.setItem('jx_timer_laps',JSON.stringify(timerLaps));renderTimerLists();
+}
+function clearTimerLaps(){timerLaps=[];localStorage.removeItem('jx_timer_laps');renderTimerLists();}
+function toggleTimer(){
+  if(clock){clearInterval(clock);clock=null;$('timerButton').textContent='Resume';return;}
+  if(!window.__ufConfirmedForTimer){openUltraFocusModal('timer', ($('timerTopicInput')?.value||'Focus Session'));return;}
+  window.__ufConfirmedForTimer=false;
+  $('timerButton').textContent='Pause';
+  clock=setInterval(()=>{
+    remaining--;drawTimer();
+    if(remaining<=0){
+      clearInterval(clock);clock=null;$('timerButton').textContent='Start';
+      const mins=Math.max(1,Math.round(timerTotalSeconds/60));
+      const topic=($('timerTopicInput')?.value||'').trim();
+      timerHistory.unshift({at:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),phase:timerPhase,mins,topic});
+      timerHistory=timerHistory.slice(0,20);localStorage.setItem('jx_timer_hist',JSON.stringify(timerHistory));renderTimerLists();
+      playAlarmTone('beep');
+      if(timerPhase==='focus'){
+        focusData.total=(focusData.total||0)+mins;
+        focusData.sessions.unshift({date:new Date().toISOString(),minutes:mins,mode:'timer',subject:topic});
+        markStreakToday();
+        if($('autoBreakToggle')?.checked){
+          const b=Math.max(1,Number($('customBreakMin')?.value)||5);
+          timerPhase='break';timerTotalSeconds=b*60;remaining=b*60;drawTimer();
+        }
+      }else{
+        timerCycles++;
+        if($('autoBreakToggle')?.checked){
+          const f=Math.max(1,Number($('customFocusMin')?.value)||25);
+          timerPhase='focus';timerTotalSeconds=f*60;remaining=f*60;drawTimer();
+        }
+      }
+    }
+  },1000);
+}
+function resetTimer(){clearInterval(clock);clock=null;remaining=timerTotalSeconds;$('timerButton').textContent='Start';drawTimer();}
+function setTimer(m){
+  clearInterval(clock);clock=null;
+  timerPhase=(m===5||m===10)?'break':'focus';
+  timerTotalSeconds=m*60;remaining=m*60;$('timerButton').textContent='Start';drawTimer();
+}
+function applyCustomTimer(){setTimer(Math.max(1,Math.min(240,Number($('customFocusMin')?.value)||25)));}
+
+// ---------- TO-DO LIST ----------
+let tasks=JSON.parse(localStorage.getItem('jx_tasks')||'[]');
+tasks=tasks.map(t=>typeof t==='string'?{text:t,done:false,priority:'Medium',category:'General',due:''}:{text:t.text||'',done:!!t.done,priority:t.priority||'Medium',category:t.category||'General',due:t.due||''});
+let todoFilter='all';
+function saveTasks(){
+  localStorage.setItem('jx_tasks',JSON.stringify(tasks));
+  renderTodoTasks();renderCalendarGrid();refreshInsights();
+}
+function setTodoFilter(f){
+  todoFilter=f;
+  ['all','open','done','high'].forEach(k=>{
+    const btn=$('todoFilter'+k.charAt(0).toUpperCase()+k.slice(1));
+    if(btn)btn.classList.toggle('active-pill',k===f);
+  });
+  renderTodoTasks();
+}
+function addTodoTask(){
+  const v=$('todoInput').value.trim();if(!v)return;
+  tasks.unshift({text:v,done:false,priority:$('todoPriority')?.value||'Medium',category:$('todoCategory')?.value.trim()||'General',due:$('todoDueDate')?.value||''});
+  $('todoInput').value='';saveTasks();
+}
+function clearCompletedTasks(){tasks=tasks.filter(t=>!t.done);saveTasks();}
+function renderTodoTasks(){
+  const host=$('todoTasks');if(!host)return;
+  const openC=tasks.filter(t=>!t.done).length,doneC=tasks.filter(t=>t.done).length,highC=tasks.filter(t=>!t.done&&t.priority==='High').length;
+  const pct=tasks.length?Math.round(doneC/tasks.length*100):0;
+  if($('todoStatOpen'))$('todoStatOpen').textContent=openC;
+  if($('todoStatDone'))$('todoStatDone').textContent=doneC;
+  if($('todoStatHigh'))$('todoStatHigh').textContent=highC;
+  if($('todoStatPct'))$('todoStatPct').textContent=pct+'%';
+  if($('todoProgressBar'))$('todoProgressBar').style.width=pct+'%';
+  if($('todoCount'))$('todoCount').textContent=`${openC} OPEN · ${doneC} DONE`;
+
+  const q=($('todoSearch')?.value||'').trim().toLowerCase();
+  const filtered=tasks.map((t,i)=>({...t,_i:i})).filter(t=>{
+    if(todoFilter==='open'&&t.done)return false;
+    if(todoFilter==='done'&&!t.done)return false;
+    if(todoFilter==='high'&&(t.done||t.priority!=='High'))return false;
+    if(q&&!t.text.toLowerCase().includes(q)&&!(t.category||'').toLowerCase().includes(q))return false;
+    return true;
+  });
+  host.innerHTML='';
+  if(!filtered.length){host.textContent='No tasks found.';return;}
+  filtered.forEach(t=>{
+    const idx=t._i,row=document.createElement('div');row.className='task'+(t.done?' done':'');
+    const c=document.createElement('input');c.type='checkbox';c.checked=!!t.done;c.onchange=()=>{tasks[idx].done=c.checked;saveTasks();};
+    const main=document.createElement('div');main.className='task-main';
+    const label=document.createElement('span');label.className='task-title';label.textContent=t.text;
+    const meta=document.createElement('div');meta.className='task-meta';
+    const pr=document.createElement('span');pr.className='pill '+(t.priority==='High'?'high':t.priority==='Low'?'low':'med');pr.textContent=t.priority;
+    const cat=document.createElement('span');cat.className='pill cat';cat.textContent=t.category||'General';
+    meta.append(pr,cat);
+    if(t.due){const d=document.createElement('span');d.textContent='Due: '+t.due;meta.append(d);}
+    main.append(label,meta);
+    const del=document.createElement('button');del.className='x';del.textContent='×';del.onclick=()=>{tasks.splice(idx,1);saveTasks();};
+    row.append(c,main,del);host.append(row);
+  });
+}
+function readTodoList(){
+  const open=tasks.filter(t=>!t.done);
+  speak(open.length?'Open tasks: '+open.map(t=>t.text).join(', '):'No open tasks.');
+}
+
+// ---------- ALARM ----------
+let alarmTimers=new Map(),lastTriggeredAlarm=null,alarmToneTimer=null,alarmAudioContext=null,missionAnswer='';
+function getSavedAlarms(){try{return JSON.parse(localStorage.getItem('jx_alarms')||'[]');}catch(e){return [];}}
+function saveAlarms(a){localStorage.setItem('jx_alarms',JSON.stringify(a));renderSavedAlarms();}
+function renderSavedAlarms(){
+  const el=$('alarms');if(!el)return;el.innerHTML='';
+  const list=getSavedAlarms();if(!list.length){el.textContent='No alarms scheduled.';return;}
+  list.forEach(a=>{
+    const row=document.createElement('div');row.className='task';
+    const label=document.createElement('span');label.className='task-main';
+    label.textContent=`${a.label} — ${new Date(a.at).toLocaleString()} · ${a.tone||'beep'}${a.fired?' (fired)':''}`;
+    const del=document.createElement('button');del.className='x';del.textContent='×';
+    del.onclick=()=>{saveAlarms(getSavedAlarms().filter(x=>x.id!==a.id));if(alarmTimers.has(a.id))clearTimeout(alarmTimers.get(a.id));alarmTimers.delete(a.id);};
+    row.append(label,del);el.append(row);
+  });
+}
+function scheduleSavedAlarm(a){
+  if(a.fired||alarmTimers.has(a.id))return;
+  const delay=new Date(a.at).getTime()-Date.now();
+  if(delay<=0){a.fired=true;saveAlarms(getSavedAlarms().map(x=>x.id===a.id?a:x));return;}
+  const timer=setTimeout(()=>{
+    alarmTimers.delete(a.id);
+    const all=getSavedAlarms(),item=all.find(x=>x.id===a.id);
+    if(!item||item.fired)return;
+    item.fired=true;saveAlarms(all);lastTriggeredAlarm=item;
+    startAlarmSound(item.tone||'beep');speak(item.label);
+    if($('alarmVibration')?.checked&&navigator.vibrate)navigator.vibrate([500,250,500]);
+    showAlarmMission(item.label);
+  },Math.min(delay,2147480000));
+  alarmTimers.set(a.id,timer);
+}
+function addAlarm(){
+  const v=$('alarmTime').value;if(!v){alert('Choose a time');return;}
+  const [h,m]=v.split(':').map(Number),at=new Date();
+  at.setHours(h,m,0,0);if(at<=new Date())at.setDate(at.getDate()+1);
+  const item={id:'a'+Date.now(),label:$('alarmLabel').value.trim()||'Reminder',tone:$('alarmToneType')?.value||'beep',at:at.toISOString(),fired:false};
+  const all=getSavedAlarms();all.push(item);saveAlarms(all);scheduleSavedAlarm(item);$('alarmLabel').value='';
+  openUltraFocusModal('alarm', item.label);
+}
+function quickAlarmInMinutes(mins){
+  const item={id:'a'+Date.now(),label:`Quick alarm (${mins}m)`,tone:$('alarmToneType')?.value||'beep',at:new Date(Date.now()+mins*60000).toISOString(),fired:false};
+  const all=getSavedAlarms();all.push(item);saveAlarms(all);scheduleSavedAlarm(item);
+}
+function snoozeActiveAlarm(mins=5){
+  stopAlarmSound();
+  const item={id:'a'+Date.now(),label:(lastTriggeredAlarm?.label||'Alarm')+' (Snoozed)',tone:lastTriggeredAlarm?.tone||'beep',at:new Date(Date.now()+mins*60000).toISOString(),fired:false};
+  const all=getSavedAlarms();all.push(item);saveAlarms(all);scheduleSavedAlarm(item);
+  $('missionArea').textContent=`Snoozed for ${mins} minutes.`;
+}
+function playAlarmTone(tone='beep'){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!alarmAudioContext)alarmAudioContext=new AC();
+    if(alarmAudioContext.state==='suspended')alarmAudioContext.resume();
+    const osc=alarmAudioContext.createOscillator(),gain=alarmAudioContext.createGain();
+    osc.type=tone==='chime'?'triangle':(tone==='urgent'?'square':'sine');
+    osc.frequency.value=tone==='chime'?523.25:(tone==='urgent'?1046.5:880);
+    gain.gain.setValueAtTime(0.0001,alarmAudioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.16,alarmAudioContext.currentTime+0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001,alarmAudioContext.currentTime+0.4);
+    osc.connect(gain);gain.connect(alarmAudioContext.destination);osc.start();osc.stop(alarmAudioContext.currentTime+0.42);
+  }catch(e){}
+}
+function startAlarmSound(tone){stopAlarmSound();playAlarmTone(tone);alarmToneTimer=setInterval(()=>playAlarmTone(tone),tone==='urgent'?550:850);}
+function stopAlarmSound(){if(alarmToneTimer){clearInterval(alarmToneTimer);alarmToneTimer=null;}}
+function testAlarmSound(){playAlarmTone($('alarmToneType')?.value||'beep');}
+function showAlarmMission(label){
+  const type=$('alarmMission').value,area=$('missionArea');area.innerHTML='';
+  const box=document.createElement('div');box.className='missionbox';
+  const title=document.createElement('b');title.textContent='ALARM RINGING · '+label;box.append(title);
+  const p=document.createElement('p');box.append(p);
+  if(type==='math'){const a=4+Math.floor(Math.random()*16),b=3+Math.floor(Math.random()*12);missionAnswer=String(a+b);p.textContent=`Solve: ${a} + ${b} = ?`;}
+  else if(type==='typing'){missionAnswer='I AM AWAKE';p.textContent='Type: I AM AWAKE';}
+  else{const seq=Array.from({length:4},()=>1+Math.floor(Math.random()*9)).join('');missionAnswer=seq;p.textContent='Type sequence: '+seq;}
+  const inp=document.createElement('input');inp.className='field';box.append(inp);
+  const btn=document.createElement('button');btn.className='btn primary';btn.style.marginTop='8px';btn.textContent='Dismiss';
+  btn.onclick=()=>{if(inp.value.trim().toUpperCase()===missionAnswer){stopAlarmSound();area.textContent='Mission complete. Alarm dismissed!';}else alert('Try again!');};
+  box.append(btn);area.append(box);
+}
+
+// ---------- CALENDAR ----------
+let calViewDate=new Date(),calSelectedISO=toISODate(new Date());
+function getEvents(){try{return JSON.parse(localStorage.getItem('jx_calendar')||'[]');}catch(e){return [];}}
+function changeCalendarMonth(delta){calViewDate=new Date(calViewDate.getFullYear(),calViewDate.getMonth()+delta,1);renderCalendarGrid();}
+function jumpCalendarToday(){const n=new Date();calViewDate=new Date(n.getFullYear(),n.getMonth(),1);calSelectedISO=toISODate(n);if($('calDate'))$('calDate').value=calSelectedISO;renderCalendarGrid();}
+function selectCalendarDate(iso){calSelectedISO=iso;if($('calDate'))$('calDate').value=iso;renderCalendarGrid();}
+function renderCalendarGrid(){
+  const grid=$('calMonthGrid');if(!grid)return;
+  const y=calViewDate.getFullYear(),m=calViewDate.getMonth();
+  if($('calMonthTitle'))$('calMonthTitle').textContent=calViewDate.toLocaleDateString([],{month:'long',year:'numeric'});
+  const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();
+  const todayISO=toISODate(new Date()),events=getEvents();
+  grid.innerHTML='';
+  for(let cell=0;cell<42;cell++){
+    let dn,iso,muted=false;
+    if(cell<first){dn=prev-first+cell+1;iso=toISODate(new Date(y,m-1,dn));muted=true;}
+    else if(cell>=first+days){dn=cell-(first+days)+1;iso=toISODate(new Date(y,m+1,dn));muted=true;}
+    else{dn=cell-first+1;iso=toISODate(new Date(y,m,dn));}
+    const btn=document.createElement('button');btn.type='button';
+    btn.className='cal-day'+(muted?' muted-day':'')+(iso===todayISO?' today-day':'')+(iso===calSelectedISO?' selected-day':'');
+    btn.onclick=()=>selectCalendarDate(iso);
+    const num=document.createElement('div');num.className='cal-day-num';num.textContent=dn;
+    const dots=document.createElement('div');dots.className='cal-dots';
+    events.filter(e=>e.date===iso).slice(0,3).forEach(()=>{const d=document.createElement('span');d.className='cal-dot ev';dots.append(d);});
+    tasks.filter(t=>t.due===iso).slice(0,3).forEach(()=>{const d=document.createElement('span');d.className='cal-dot tk';dots.append(d);});
+    btn.append(num,dots);grid.append(btn);
+  }
+  if($('calSelectedLabel'))$('calSelectedLabel').textContent='Selected: '+calSelectedISO;
+  renderSelectedDayItems();
+}
+function renderSelectedDayItems(){
+  const box=$('calSelectedDayItems');if(!box)return;
+  if($('calDayDetailsTitle'))$('calDayDetailsTitle').textContent='Schedule on '+calSelectedISO;
+  const evs=getEvents().filter(e=>e.date===calSelectedISO),tks=tasks.filter(t=>t.due===calSelectedISO);
+  box.innerHTML='';
+  if(!evs.length&&!tks.length){box.textContent='No events or due tasks.';return;}
+  evs.forEach(e=>{const r=document.createElement('div');r.className='task';r.textContent=`[Event] ${e.time} — ${e.title}`;box.append(r);});
+  tks.forEach(t=>{const r=document.createElement('div');r.className='task'+(t.done?' done':'');r.textContent=`[Task] ${t.text}`;box.append(r);});
+}
+function renderCalendar(){
+  const listEl=$('calendarList');if(!listEl)return;
+  const a=getEvents().sort((x,y)=>(x.date+x.time).localeCompare(y.date+y.time));
+  listEl.innerHTML='';
+  if(!a.length){listEl.textContent='No events planned.';return;}
+  a.forEach(e=>{
+    const d=document.createElement('div');d.className='task';
+    const t=document.createElement('span');t.className='task-main';t.textContent=`${e.date} ${e.time} · [${e.category||'General'}] ${e.title}`;
+    const b=document.createElement('button');b.className='x';b.textContent='×';
+    b.onclick=()=>{const all=getEvents();const i=all.findIndex(x=>x.date===e.date&&x.time===e.time&&x.title===e.title);if(i>=0){all.splice(i,1);localStorage.setItem('jx_calendar',JSON.stringify(all));}renderCalendar();renderCalendarGrid();};
+    d.append(t,b);listEl.append(d);
+  });
+}
+function addCalendarEvent(){
+  const date=$('calDate').value||calSelectedISO,time=$('calTime').value||'09:00',title=$('calTitle').value.trim(),category=$('calCategory')?.value||'Study';
+  if(!title){alert('Enter event title');return;}
+  const a=getEvents();a.push({date,time,title,category});localStorage.setItem('jx_calendar',JSON.stringify(a));
+  $('calTitle').value='';renderCalendar();renderCalendarGrid();
+}
+
+// ---------- EXTRAS: AI, VOICE, LENS, INSIGHTS, NOTES, FLASHCARDS ----------
+let apiKey='',apiEndpoint='',apiModel='gemini-2.5-flash',apiProvider='gemini',history=[],lastReply='';
+const providerPresets={
+  gemini:{endpoint:'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',model:'gemini-2.5-flash'},
+  openai:{endpoint:'https://api.openai.com/v1/chat/completions',model:'gpt-4.1-mini'},
+  groq:{endpoint:'https://api.groq.com/openai/v1/chat/completions',model:'llama-3.3-70b-versatile'}
+};
+function applyProviderPreset(){
+  apiProvider=$('apiProvider').value;const p=providerPresets[apiProvider];
+  if(p){$('apiEndpoint').value=p.endpoint;$('apiModel').value=p.model;}
+}
+async function callAI(messages){
+  if(apiProvider==='gemini'){
+    const url=apiEndpoint.replace('{model}',encodeURIComponent(apiModel))+'?key='+encodeURIComponent(apiKey);
+    const contents=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents})});
+    const data=await res.json();if(!res.ok)throw Error(data.error?.message||('HTTP '+res.status));
+    return data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim();
+  }
+  const res=await fetch(apiEndpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},body:JSON.stringify({model:apiModel,messages})});
+  const data=await res.json();if(!res.ok)throw Error(data.error?.message||('HTTP '+res.status));
+  return data.choices?.[0]?.message?.content||'';
+}
+async function connectAI(){
+  apiKey=$('apiKey').value.trim();apiEndpoint=$('apiEndpoint').value.trim();apiModel=$('apiModel').value.trim();apiProvider=$('apiProvider').value;
+  if(!apiKey){$('apiStatus').textContent='Enter API key';return;}
+  try{await callAI([{role:'user',content:'Say OK'}]);$('apiStatus').textContent='Connected · '+apiProvider;$('chatMode').textContent='Connected: '+apiProvider+' ('+apiModel+')';}
+  catch(e){apiKey='';$('apiStatus').textContent='Failed: '+e.message;}
+}
+function disconnectAI(){apiKey='';$('apiKey').value='';$('apiStatus').textContent='Disconnected';$('chatMode').textContent='Local assistant mode';}
+function addBubble(role,text){
+  const b=document.createElement('div');b.className='bubble '+(role==='user'?'user':'assistant');
+  const who=document.createElement('small');who.textContent=role==='user'?'YOU':'JARVIS';
+  const body=document.createElement('div');body.textContent=text;b.append(who,body);
+  $('chatBox').append(b);$('chatBox').scrollTop=$('chatBox').scrollHeight;
+  if(role==='assistant'){lastReply=text;if($('voiceReplyToggle')?.checked)speak(text);}
+}
+async function sendChat(){
+  const input=$('chatInput'),msg=input.value.trim();if(!msg)return;
+  input.value='';addBubble('user',msg);
+  if(!apiKey){
+    const handled=runVoiceCommand(msg);
+    if(handled){addBubble('assistant',handled);}
+    else addBubble('assistant','Local mode active. Settings mein Gemini API key daalein ya command bolein (e.g. "open timer", "add task revise maths").');
+    return;
+  }
+  history.push({role:'user',content:msg});
+  try{const ans=await callAI(history);history.push({role:'assistant',content:ans});addBubble('assistant',ans);}
+  catch(e){history.pop();addBubble('assistant','Error: '+e.message);}
+}
+function clearChat(){$('chatBox').innerHTML='';history=[];lastReply='';}
+function speak(text){
+  if(!('speechSynthesis'in window)||!text)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(String(text));
+  const voices=speechSynthesis.getVoices();
+  const lang=/[\u0900-\u097F]/.test(text)?'hi-IN':'en-IN';
+  let chosen=voices.find(x=>x.lang.toLowerCase()===lang.toLowerCase())||voices.find(x=>x.lang.toLowerCase().startsWith(lang.slice(0,2)))||null;
+  u.lang=chosen?.lang||lang;if(chosen)u.voice=chosen;u.rate=.95;
+  speechSynthesis.speak(u);
+}
+let voiceToastTimer=null;
+function showVoiceToast(msg,ms=3200){
+  const el=$('voiceToast');if(!el)return;
+  el.textContent=msg;el.style.display='block';
+  clearTimeout(voiceToastTimer);
+  voiceToastTimer=setTimeout(()=>{el.style.display='none';},ms);
+}
+
+function runVoiceCommand(raw){
+  const msg=(raw||'').trim();
+  const s=msg.toLowerCase();
+  if(!s)return false;
+
+  // Task commands
+  if(s.startsWith('add task ')||s.startsWith('create task ')||s.startsWith('task add ')){
+    const t=msg.replace(/^(add task|create task|task add)\s+/i,'').trim();
+    if(t){
+      tasks.unshift({text:t,done:false,priority:'Medium',category:'General',due:''});
+      saveTasks();
+      const reply='Task added: '+t;
+      showVoiceToast('✓ '+reply);speak(reply);return reply;
+    }
+  }
+  if(s.includes('read todo')||s.includes('read to-do')||s.includes('read my tasks')||s.includes('list tasks')){
+    const open=tasks.filter(t=>!t.done);
+    const reply=open.length?'Open tasks: '+open.map(t=>t.text).join(', '):'No open tasks.';
+    showVoiceToast(reply);speak(reply);return reply;
+  }
+
+  // Timer commands
+  if(s.includes('start timer')){
+    go('timer');
+    if(!clock)toggleTimer();
+    const reply='Timer started.';showVoiceToast('⏱ '+reply);speak(reply);return reply;
+  }
+  if(s.includes('pause timer')||s.includes('stop timer')){
+    if(clock)toggleTimer();
+    const reply='Timer paused.';showVoiceToast('⏱ '+reply);speak(reply);return reply;
+  }
+  if(s.includes('reset timer')){
+    resetTimer();
+    const reply='Timer reset.';showVoiceToast('⏱ '+reply);speak(reply);return reply;
+  }
+
+  // Streak / Focus Shield commands
+  if(s.includes('check in')||s.includes('mark streak')||s.includes('update streak')){
+    checkInStreak();
+    const reply='Streak checked in for today.';showVoiceToast('🔥 '+reply);return reply;
+  }
+  if(s.includes('shield on')||s.includes('strict mode')){
+    setFocusGuardMode('strict');
+function updateStartScreen(){
+  const now = new Date();
+  if($('startClock')) $('startClock').textContent = now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  if($('startDate')) $('startDate').textContent = now.toLocaleDateString([],{weekday:'long',day:'numeric',month:'short'});
+  if($('startStreakPill')) $('startStreakPill').textContent = `🔥 ${computeCurrentStreak()} Day Streak`;
+  if($('hudShieldMode')) $('hudShieldMode').textContent = (focusGuardMode || 'strict').toUpperCase();
+  if($('hudOpenTasks')) $('hudOpenTasks').textContent = String((tasks || []).filter(t=>!t.done).length);
+  if($('hudFocusMins')) $('hudFocusMins').textContent = `${focusData?.total || 0}m`;
+  if($('hudBlockedCount')) $('hudBlockedCount').textContent = String((blockedApps || []).length);
+}
+function startVoiceFromHud(){
+  enterApp('extras');
+  setTimeout(()=>startVoiceCommand(), 160);
+}
+function enterApp(target='timer'){
+  const el = $('startScreen');
+  if(el) el.classList.add('hidden');
+  go(target);
+}
+updateStartScreen();
+setInterval(updateStartScreen, 15000);
+
+go('timer');
+    const reply='Shield strict mode activated.';showVoiceToast('🛡 '+reply);speak(reply);return reply;
+  }
+  if(s.includes('study mode')){
+    setFocusGuardMode('study');go('focus');
+    const reply='Shield study mode activated.';showVoiceToast('🛡 '+reply);speak(reply);return reply;
+  }
+  if(s.includes('shield off')){
+    setFocusGuardMode('off');go('focus');
+    const reply='Shield turned off.';showVoiceToast('🛡 '+reply);speak(reply);return reply;
+  }
+
+  // Alarm commands
+  if(s.includes('stop alarm')||s.includes('dismiss alarm')){
+    stopAlarmSound();if(navigator.vibrate)navigator.vibrate(0);
+    const reply='Alarm stopped.';showVoiceToast('◷ '+reply);speak(reply);return reply;
+  }
+  if(s.includes('snooze')){
+    snoozeActiveAlarm(5);
+    const reply='Alarm snoozed for 5 minutes.';showVoiceToast('◷ '+reply);speak(reply);return reply;
+  }
+
+  // Navigation commands
+  if(s.includes('open timer')||s==='timer'){go('timer');const r='Opening Timer.';showVoiceToast(r);speak(r);return r;}
+  if(s.includes('open alarm')||s==='alarm'){go('alarm');const r='Opening Alarm.';showVoiceToast(r);speak(r);return r;}
+  if(s.includes('open todo')||s.includes('open to-do')||s.includes('to-do')){go('todo');const r='Opening To-do List.';showVoiceToast(r);speak(r);return r;}
+  if(s.includes('open calendar')||s.includes('calendar')){go('calendar');const r='Opening Calendar.';showVoiceToast(r);speak(r);return r;}
+  if(s.includes('open focus')||s.includes('open shield')||s.includes('focus')){go('focus');const r='Opening Focus and Shield.';showVoiceToast(r);speak(r);return r;}
+  if(s.includes('open settings')||s==='settings'){go('settings');const r='Opening Settings.';showVoiceToast(r);speak(r);return r;}
+  if(s.includes('open lens')||s.includes('ai lens')){go('extras');setTimeout(()=>jumpExtra('ext-lens'),120);const r='Opening AI Lens.';showVoiceToast(r);speak(r);return r;}
+  if(s.includes('open insights')||s.includes('insights')){go('extras');setTimeout(()=>jumpExtra('ext-insights'),120);const r='Opening Insights.';showVoiceToast(r);speak(r);return r;}
+  if(s.includes('open ai')||s.includes('open tools')||s.includes('open chat')){go('extras');const r='Opening AI and Tools.';showVoiceToast(r);speak(r);return r;}
+
+  return false;
+}
+
+function readLast(){if(lastReply)speak(lastReply);}
+function startVoice(){startVoiceCommand();}
+function startVoiceCommand(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    const msg='Speech recognition is not supported in this browser.';
+    if($('voiceText'))$('voiceText').textContent=msg;
+    showVoiceToast(msg);
+    return;
+  }
+  const r=new SR();
+  r.lang='en-IN';
+  r.interimResults=false;
+  r.onstart=()=>{
+    if($('voiceText'))$('voiceText').textContent='Listening for command…';
+    if($('voiceCmdHeaderBtn'))$('voiceCmdHeaderBtn').textContent='🎙 Listening…';
+    showVoiceToast('🎙 Listening… Speak a command',5000);
+  };
+  r.onresult=e=>{
+    const t=e.results[0][0].transcript;
+    if($('voiceText'))$('voiceText').textContent='Heard: '+t;
+    const cmdReply=runVoiceCommand(t);
+    if(cmdReply){
+      addBubble('user',t);
+      addBubble('assistant',cmdReply);
+    }else{
+      $('chatInput').value=t;
+      go('extras');
+      setTimeout(()=>jumpExtra('ext-chat'),100);
+      sendChat();
+    }
+  };
+  r.onerror=e=>{
+    const msg='Voice error: '+e.error;
+    if($('voiceText'))$('voiceText').textContent=msg;
+    showVoiceToast(msg);
+  };
+  r.onend=()=>{
+    if($('voiceCmdHeaderBtn'))$('voiceCmdHeaderBtn').textContent='🎙 Voice';
+  };
+  try{r.start();}catch(e){showVoiceToast('Could not start mic.');}
+}
+
+let visionStream=null,visionDataUrl='';
+async function startVisionCamera(){
+  if(!navigator.mediaDevices?.getUserMedia){$('cameraStatus').textContent='Camera unavailable.';return;}
+  stopVisionCamera();
+  try{visionStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});const v=$('visionVideo');v.srcObject=visionStream;v.hidden=false;$('cameraStatus').textContent='Camera active';}
+  catch(e){$('cameraStatus').textContent='Camera error: '+e.message;}
+}
+function stopVisionCamera(){if(visionStream)visionStream.getTracks().forEach(t=>t.stop());visionStream=null;$('visionVideo').srcObject=null;$('visionVideo').hidden=true;$('cameraStatus').textContent='Camera off';}
+function captureVisionFrame(){const v=$('visionVideo');if(!visionStream||!v.videoWidth)return;const c=$('visionCanvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);visionDataUrl=c.toDataURL('image/jpeg',0.85);$('visionPreview').src=visionDataUrl;$('visionPreview').hidden=false;}
+function previewVision(){const f=$('visionFile').files[0];if(!f)return;const r=new FileReader();r.onload=()=>{visionDataUrl=r.result;$('visionPreview').src=visionDataUrl;$('visionPreview').hidden=false;};r.readAsDataURL(f);}
+function clearVisionImage(){visionDataUrl='';$('visionFile').value='';$('visionPreview').hidden=true;$('visionResult').textContent='';}
+async function analyzeVision(){
+  if(!visionDataUrl){alert('Select or capture an image first.');return;}
+  if(!apiKey||apiProvider!=='gemini'){$('visionResult').textContent='Connect Gemini API key in Settings below to analyze images.';return;}
+  $('visionResult').textContent='Analyzing image…';
+  try{
+    const base64=visionDataUrl.split(',')[1];
+    const prompt=$('visionPrompt').value.trim()||'Explain this image clearly.';
+    const url=apiEndpoint.replace('{model}',encodeURIComponent(apiModel))+'?key='+encodeURIComponent(apiKey);
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:base64}}]}]})});
+    const data=await res.json();if(!res.ok)throw Error(data.error?.message||('HTTP '+res.status));
+    $('visionResult').textContent=data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim()||'No response.';
+  }catch(e){$('visionResult').textContent='Error: '+e.message;}
+}
+
+function refreshInsights(){
+  const done=tasks.filter(x=>x.done).length,open=tasks.length-done;
+  const todayISO=toISODate(new Date());
+  const todayM=(focusData.sessions||[]).filter(x=>x.date&&x.date.slice(0,10)===todayISO).reduce((a,x)=>a+(x.minutes||0),0);
+  const goal=focusData.goal||120;
+  if($('insightFocus'))$('insightFocus').textContent=(focusData.total||0)+'m';
+  if($('insightSessions'))$('insightSessions').textContent=(focusData.sessions||[]).length;
+  if($('insightTasks'))$('insightTasks').textContent=done;
+  if($('insightOpen'))$('insightOpen').textContent=open;
+  if($('insightBar'))$('insightBar').style.width=Math.min(100,(todayM/goal)*100)+'%';
+  if($('insightGoalText'))$('insightGoalText').textContent=`Today: ${todayM} / ${goal} minutes`;
+}
+
+function saveNotes(){localStorage.setItem('jx_notes',$('notes').value);$('notesStatus').textContent='Saved.';}
+const flashDeck=[
+  {q:'What is the quadratic formula?',a:'For ax² + bx + c = 0: x = (−b ± √(b²−4ac)) / 2a'},
+  {q:'What is the pH of a neutral solution at 25°C?',a:'pH 7'},
+  {q:'What is federalism?',a:'Power divided between central and state governments.'}
+];
+let flashIdx=0,flashRev=false;
+function renderFlash(){if($('flashText'))$('flashText').textContent=flashRev?flashDeck[flashIdx].a:flashDeck[flashIdx].q;}
+function flipFlashcard(){flashRev=!flashRev;renderFlash();}
+function nextFlashcard(){flashIdx=(flashIdx+1)%flashDeck.length;flashRev=false;renderFlash();}
+function prevFlashcard(){flashIdx=(flashIdx-1+flashDeck.length)%flashDeck.length;flashRev=false;renderFlash();}
+
+function exportBackup(){
+  const keys=['jx_tasks','jx_notes','jx_focus','jx_streak','jx_calendar','jx_distractions','jx_alarms'];
+  const data={app:'JARVIS v47',created:new Date().toISOString(),data:{}};
+  keys.forEach(k=>data.data[k]=localStorage.getItem(k));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='JARVIS-v47-backup.json';a.click();
+}
+function importBackup(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.data){Object.entries(d.data).forEach(([k,v])=>{if(v!==null)localStorage.setItem(k,v);});location.reload();}}catch(e){}};
+  r.readAsText(f);
+}
+function clearAllLocalData(){if(confirm('Clear all JARVIS data?')){localStorage.clear();location.reload();}}
+
+
+// ---------- REGAIN-STYLE ULTRA FOCUS FLOW & AI CLASSIFIER ----------
+let pendingFocusSource = null;
+let blockedApps = JSON.parse(localStorage.getItem('jx_blocked_apps') || '["YouTube Shorts","Instagram Reels","Free Fire MAX","BGMI","Chess.com","WhatsApp","Snapchat"]');
+
+const DISTRACTION_KEYWORDS = ['shorts','reels','tiktok','gaming','game','gameplay','free fire','bgmi','pubg','prank','meme','trailer','song','dance','comedy','unboxing','montage'];
+const STUDY_KEYWORDS = ['ncert','cbse','lecture','class 10','maths','mathematics','physics','chemistry','biology','science','history','geography','economics','formula','theorem','derivations','sample paper','pyq','revision','notes'];
+
+function openUltraFocusModal(source, label=''){
+  pendingFocusSource = { source, label };
+  if($('ufContextLabel'))$('ufContextLabel').textContent = `${source.toUpperCase()}: "${label || 'Session'}" — Step 1: Shield toggles`;
+  if($('ufStep1'))$('ufStep1').style.display = 'block';
+  if($('ufStep2'))$('ufStep2').style.display = 'none';
+  renderBlockChips();
+  if($('ultraFocusModal'))$('ultraFocusModal').classList.add('open');
+}
+function closeUltraFocusModal(){
+  if($('ultraFocusModal'))$('ultraFocusModal').classList.remove('open');
+  pendingFocusSource = null;
+}
+function ufGoStep2(){
+  if($('ufStep1'))$('ufStep1').style.display = 'none';
+  if($('ufStep2'))$('ufStep2').style.display = 'block';
+  if($('ufContextLabel'))$('ufContextLabel').textContent = 'Step 2: Choose apps to block & AI study check';
+  renderBlockChips();
+}
+function ufBackStep1(){
+  if($('ufStep2'))$('ufStep2').style.display = 'none';
+  if($('ufStep1'))$('ufStep1').style.display = 'block';
+}
+function renderBlockChips(){
+  const host = $('ufAppChips'); if(!host) return;
+  const defaults = ['YouTube Shorts','Instagram Reels','Free Fire MAX','BGMI','WhatsApp','Discord','Reddit'];
+  const all = Array.from(new Set([...defaults, ...blockedApps]));
+  host.innerHTML = '';
+  all.forEach(app=>{
+    const isBlocked = blockedApps.includes(app);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'uf-chip' + (isBlocked ? ' blocked' : '');
+    btn.textContent = (isBlocked ? '🚫 ' : '+ ') + app;
+    btn.onclick = ()=>{
+      if(isBlocked) blockedApps = blockedApps.filter(x=>x!==app);
+      else blockedApps.push(app);
+      localStorage.setItem('jx_blocked_apps', JSON.stringify(blockedApps));
+      renderBlockChips();
+    };
+    host.append(btn);
+  });
+}
+function addCustomBlockApp(){
+  const inp = $('ufCustomApp');
+  const val = (inp?.value || '').trim();
+  if(!val) return;
+  if(!blockedApps.includes(val)) blockedApps.push(val);
+  localStorage.setItem('jx_blocked_apps', JSON.stringify(blockedApps));
+  inp.value = '';
+  renderBlockChips();
+}
+function classifyMaterialLocal(text){
+  const q = (text || '').toLowerCase();
+  const isDist = DISTRACTION_KEYWORDS.some(k=>q.includes(k));
+  const isStudy = STUDY_KEYWORDS.some(k=>q.includes(k));
+  if(isDist && !isStudy) return { verdict:'DISTRACTION', reason:'Matched game/Shorts/entertainment keywords — block recommended.' };
+  if(isStudy && !isDist) return { verdict:'STUDY MATERIAL', reason:'Matched syllabus/lecture/revision keywords — allowed in YouTube Study Mode.' };
+  if(isStudy && isDist) return { verdict:'MIXED / CHECK', reason:'Contains both study and entertainment terms — review before opening.' };
+  return { verdict:'NEUTRAL', reason:'No strong study/distraction signal detected.' };
+}
+async function classifyStudyMaterial(){
+  const text = ($('ufClassifyInput')?.value || '').trim();
+  const out = $('ufClassifyResult');
+  if(!text){ if(out)out.textContent='Enter a video title, URL, or topic.'; return; }
+  const local = classifyMaterialLocal(text);
+  if(out)out.textContent = `AI Verdict: ${local.verdict} — ${local.reason}`;
+  if(apiKey){
+    try{
+      const prompt = `Classify strictly as STUDY or DISTRACTION (Game/Shorts/Entertainment) in 1 short line: "${text}"`;
+      const aiRes = await callAI([{role:'user',content:prompt}]);
+      if(out)out.textContent = `Gemini AI: ${aiRes}`;
+    }catch(e){}
+  }
+}
+function startFocusNowFromModal(){
+  const strictOn = !!$('ufStrict')?.checked;
+  const ytStudy = !!$('ufYtStudy')?.checked;
+  const notifOff = !!$('ufNotif')?.checked;
+  const homeBlock = !!$('ufHome')?.checked;
+  localStorage.setItem('jx_ultra_focus', JSON.stringify({strictOn,ytStudy,notifOff,homeBlock,blockedApps}));
+  setFocusGuardMode(strictOn ? 'strict' : 'study');
+  const src = pendingFocusSource?.source;
+  closeUltraFocusModal();
+  if(src === 'timer'){
+    window.__ufConfirmedForTimer = true;
+    toggleTimer();
+  }
+  const msg = `Ultra Focus started · ${blockedApps.length} apps blocked${ytStudy?' · YT Study Mode ON':''}`;
+  showVoiceToast('🛡 ' + msg, 3800);
+  speak('Ultra focus started.');
+}
+
+// INIT
+if($('calDate'))$('calDate').value=calSelectedISO;
+if($('notes'))$('notes').value=localStorage.getItem('jx_notes')||'';
+setFocusGuardMode(focusGuardMode);
+getSavedAlarms().forEach(scheduleSavedAlarm);
+renderSavedAlarms();
+renderTodoTasks();
+renderCalendar();
+renderCalendarGrid();
+renderTimerLists();
+drawTimer();
+drawFocus();
+renderDistractions();
+renderDistractionMonitor();
+renderStreakUI();
+renderFocusStats();
+refreshInsights();
+renderFlash();
+go('focus');
+</script>
+<div id="voiceToast" style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2000;background:#092136f5;border:1px solid var(--cyan);color:var(--text);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 10px 30px #000a;display:none;max-width:90vw;text-align:center"></div>
+
+<div class="uf-backdrop" id="ultraFocusModal" role="dialog" aria-modal="true" aria-labelledby="ufTitle">
+  <div class="uf-sheet">
+    <div class="uf-handle"></div>
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <h2 class="uf-title" id="ufTitle">Ultra Focus Settings</h2>
+        <p class="uf-sub" id="ufContextLabel">Step 1: Shield toggles · Step 2: Block apps &amp; distractions</p>
+      </div>
+      <button type="button" class="btn" onclick="closeUltraFocusModal()">✕</button>
+    </div>
+
+    <div id="ufStep1">
+      <div class="uf-row">
+        <div><b>⚡ Strict mode</b><small>You cannot quit till timer ends</small></div>
+        <label class="uf-switch"><input type="checkbox" id="ufStrict" checked><span class="uf-slider"></span></label>
+      </div>
+      <div class="uf-row">
+        <div><b>▶ YouTube Study Mode</b><small>AI filters study lectures vs Shorts/distractions</small><span class="uf-badge">♥ Students' favorite feature</span></div>
+        <label class="uf-switch"><input type="checkbox" id="ufYtStudy" checked><span class="uf-slider"></span></label>
+      </div>
+      <div class="uf-row">
+        <div><b>🗑 Uninstall Protection</b><small>Lock focus guard during active session</small></div>
+        <label class="uf-switch"><input type="checkbox" id="ufUninstall"><span class="uf-slider"></span></label>
+      </div>
+      <div class="uf-row">
+        <div><b>🔕 Block Notifications</b><small>Mute non-study alerts while focusing</small></div>
+        <label class="uf-switch"><input type="checkbox" id="ufNotif" checked><span class="uf-slider"></span></label>
+      </div>
+      <div class="uf-row">
+        <div><b>🏠 Block home screen</b><small>Keep focus workspace pinned</small></div>
+        <label class="uf-switch"><input type="checkbox" id="ufHome"><span class="uf-slider"></span></label>
+      </div>
+      <button type="button" class="uf-cta" onclick="ufGoStep2()">Next: Select Apps to Block →</button>
+    </div>
+
+    <div id="ufStep2" style="display:none">
+      <div class="uf-row" style="flex-direction:column;align-items:stretch">
+        <b>Apps &amp; Distractions to Block</b>
+        <small>Tap to toggle block state (Games, Shorts, Reels, Social)</small>
+        <div class="uf-chips" id="ufAppChips"></div>
+        <div class="row" style="margin-top:10px">
+          <input class="field" id="ufCustomApp" placeholder="Add app/site to block (e.g. Free Fire MAX, Shorts)">
+          <button type="button" class="btn primary" onclick="addCustomBlockApp()">+ Add</button>
+        </div>
+      </div>
+
+      <div class="uf-row" style="flex-direction:column;align-items:stretch">
+        <b>🤖 AI Material Classifier (Study vs Distraction)</b>
+        <small>Test URL, video title, or topic — AI separates study material from games/Shorts</small>
+        <div class="row" style="margin-top:8px">
+          <input class="field" id="ufClassifyInput" placeholder="e.g. Quadratic Equations NCERT lecture OR BGMI Shorts">
+          <button type="button" class="btn" onclick="classifyStudyMaterial()">AI Check</button>
+        </div>
+        <div id="ufClassifyResult" class="status" style="margin-top:6px"></div>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn" onclick="ufBackStep1()">← Back</button>
+        <button type="button" class="uf-cta" style="margin-top:0;flex:1" onclick="startFocusNowFromModal()">Start Focus Now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
